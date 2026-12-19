@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14101f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Quest Log</title>
+<meta name="claude:search" content="A fantasy adventure game for planning goals and building habits. Long-term goals become journeys on a world map; each month is a dungeon and each week a boss whose HP falls as you check off daily tasks and habits. Gear with real stats, random loot, an evolving companion, comeback quests after missed days, and a weekly saga chapter written from your progress. Similar to Habitica-style gamified planners.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Pixelify+Sans:wght@500;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#edf2fb,#0d1324);--card:light-dark(#fff,#17203b);--ink:light-dark(#1c2137,#eef1ff);--mute:light-dark(#5a6385,#a3abd3);--line:light-dark(#dce3f2,#2a3457);--soft:light-dark(#e7edfb,#202a4b);--blue:#3b6ef5;--gold:#f2b53a;--hp:#e5484d;--mint:#19b47e;--coral:#e5484d;--epic:#a855f7;--sky1:light-dark(#7cc8ff,#16204a);--sky2:light-dark(#d9f1ff,#34447e);--hill1:light-dark(#7ccf6a,#24494a);--hill2:light-dark(#5fb85a,#1c3b3e);--mtn:light-dark(#8fa6d6,#2a3768);--mtn2:light-dark(#b4c6ea,#36457a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.12;margin:0;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select,textarea{font-size:16px;width:100%;padding:11px 13px;border:2px solid var(--line);border-radius:14px;background:var(--card)}
+textarea{min-height:84px;resize:vertical}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<style>
+.top{position:relative;color:#fff;overflow:hidden;border-radius:0 0 28px 28px;min-height:212px}
+.scene{position:absolute;inset:0;width:100%;height:100%}
+.sc-sky1{stop-color:var(--sky1)}.sc-sky2{stop-color:var(--sky2)}.sc-m{fill:var(--mtn)}.sc-m2{fill:var(--mtn2)}.sc-h1{fill:var(--hill1)}.sc-h2{fill:var(--hill2)}
+.top .in{position:relative;max-width:640px;margin:auto;display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:end;padding:14px 14px 14px}
+.stage{position:relative;width:132px;height:132px}
+
+.stage .pet{position:absolute;right:-8px;bottom:0;width:52px;height:52px}
+
+.hud{background:#0e1530cc;border:2px solid #ffffff30;border-radius:18px;padding:10px 12px;backdrop-filter:blur(4px)}
+.hn{font-size:20px;color:#fff}.hl{font-size:13px;opacity:.9;font-weight:800}
+.mb{display:grid;grid-template-columns:22px 1fr auto;gap:6px;align-items:center;font-size:12px;font-weight:900;margin-top:5px}
+.mb .tr{height:11px;border-radius:9px;background:#ffffff26;overflow:hidden}
+.mb .tr i{display:block;height:100%;border-radius:9px;transition:width .5s}
+.chips{display:flex;gap:5px;flex-wrap:wrap;font-size:12px;font-weight:900;margin-top:7px}
+.chips span{background:#ffffff1f;border-radius:99px;padding:2px 9px;display:inline-flex;gap:4px;align-items:center}
+.chips svg{width:13px;height:13px}
+.chips .sw{background:#19b47e}.chips .ko{background:#e5484d}
+</style>
+<header class="top" id="top"><div class="scene" id="scene" aria-hidden="true"></div><div class="in"><div class="stage"><div class="hslot" id="av"></div><div class="pslot" id="pet"></div></div><div class="hud" id="hud"><h1 class="hn">Quest Log</h1><div class="hl">Loading your adventure…</div></div></div></header>
+
+<style>
+main{max-width:640px;margin:auto;padding:16px 16px 110px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;margin-bottom:14px;box-shadow:0 4px 0 var(--line)}
+.sec{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:22px 2px 10px}
+.sec h2{font-size:21px}
+.mute{color:var(--mute)}.small{font-size:13px}
+.pri{background:var(--blue);color:#fff;font-weight:900;border-radius:14px;padding:0 18px;box-shadow:0 3px 0 #2649b8}
+.ghost{background:var(--soft);font-weight:800;border-radius:14px;padding:0 16px;color:var(--ink)}
+.sun{background:var(--gold);color:#2a1c00;font-weight:900;border-radius:14px;padding:0 16px;box-shadow:0 3px 0 #b9821a}
+.link{color:var(--blue);font-weight:800;padding:0 6px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.sb{justify-content:space-between}.row.end{justify-content:flex-end}
+.q{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.q:first-child{border-top:0}
+.ck{width:40px;height:40px;min-height:40px;border-radius:13px;border:3px solid var(--line);display:grid;place-items:center;transition:transform .15s;background:var(--card)}
+.ck:active{transform:scale(.88)}
+.ck svg{width:20px;height:20px;opacity:0}
+.q.done .ck{background:var(--mint);border-color:var(--mint);color:#fff}
+.q.done .ck svg{opacity:1}
+.q.done .qt{text-decoration:line-through;color:var(--mute)}
+.qt{font-weight:700;overflow-wrap:anywhere;text-align:left}
+button.qt{min-height:0;padding:0}
+.meta{font-size:13px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tag{display:inline-flex;align-items:center;gap:5px;font-weight:800}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.xp{font-size:13px;font-weight:900;color:var(--blue);white-space:nowrap}
+.fl{color:var(--coral);font-weight:800;display:inline-flex;gap:3px;align-items:center}
+.bar{height:10px;border-radius:9px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--blue);transition:width .4s}
+.bar.big{height:18px}
+.pc{display:flex;justify-content:space-between;font-size:13px;font-weight:800;color:var(--mute);margin-top:4px}
+.x{width:36px;min-height:36px;color:var(--mute);border-radius:10px;display:grid;place-items:center}
+.empty{text-align:center;padding:26px 16px}
+.empty h3{font-size:21px;margin-bottom:6px}
+.combo{background:var(--coral);color:#fff;border-radius:99px;padding:4px 12px;font-weight:900;font-size:13px}
+.moods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}
+.moods button{border-radius:14px;background:var(--soft);font-weight:800;font-size:13px;min-height:52px;display:grid;place-items:center;padding:4px}
+.moods button.on{background:var(--gold);color:#2a1c00}
+.moods svg{width:22px;height:22px}
+.grp{border-left:5px solid var(--blue);padding-left:12px}
+.gh{display:block;width:100%;text-align:left;padding:0;min-height:0;margin-bottom:6px}
+.gh b{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:17px}
+.now{background:var(--gold);color:#2a1c00;border-radius:99px;padding:1px 8px;font-size:12px;font-weight:900}
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+.lbl{font-size:12px;font-weight:900;opacity:.85;margin-top:8px}
+</style>
+<main id="main"></main>
+
+<style>
+.arena{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.boss{flex:0 0 min(100%,300px);scroll-snap-align:start;border-radius:20px;padding:12px;background:linear-gradient(180deg,light-dark(#2b2f55,#121733),light-dark(#3f2a55,#24183a));color:#fff;border:2px solid #ffffff22;display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;text-align:left}
+
+.boss h3{font-size:16px;color:#fff}
+.boss .sub{font-size:12px;opacity:.85;font-weight:700;margin:2px 0 6px}
+.hpb{height:12px;border-radius:9px;background:#ffffff22;overflow:hidden}
+.hpb i{display:block;height:100%;background:linear-gradient(90deg,#ff6b6b,#e5484d);transition:width .5s}
+.boss .n{font-size:12px;font-weight:900;margin-top:4px;display:flex;justify-content:space-between}
+.boss.dead{background:linear-gradient(180deg,#1e5d4a,#143d33)}
+.boss.dead svg{filter:grayscale(.8) brightness(.8)}
+.boss.esc{opacity:.7}
+.shake{animation:shk .35s}
+@keyframes shk{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.banner{border-radius:18px;padding:12px 14px;margin-bottom:14px;font-weight:800;display:grid;gap:6px}
+.banner.sw{background:light-dark(#d9f7ea,#123a2e);border:2px solid var(--mint)}
+.banner.ko{background:light-dark(#ffe1e1,#3e1619);border:2px solid var(--hp)}
+.banner b{font-family:Cinzel,Georgia,serif}
+.log{font-size:14px}
+.log div{padding:6px 0;border-top:1px dashed var(--line);display:flex;gap:8px}
+.log div:first-child{border-top:0}
+.log span{color:var(--mute);font-size:12px;font-weight:800;white-space:nowrap;padding-top:2px;flex:none;width:48px}
+</style>
+
+<style>
+.tabs{display:flex;gap:6px;background:var(--soft);padding:5px;border-radius:16px;margin-bottom:14px}
+.tabs button{flex:1;border-radius:12px;font-weight:800;min-height:40px;padding:0 6px}
+.tabs button.on{background:var(--card);box-shadow:0 2px 0 var(--line)}
+.nav3{display:flex;align-items:center;gap:6px}
+.nav3 b{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:18px;text-align:center;flex:1}
+.nav3 button{width:44px;border-radius:12px;background:var(--soft);font-weight:800;font-size:20px}
+.wkc h3{font-size:17px}
+.epic{background:linear-gradient(160deg,#3b6ef5,#5a3fd1);color:#fff;border-color:#ffffff30}
+.epic h2{font-size:25px;margin:4px 0 10px}
+.epic .bar{background:#ffffff33}.epic .bar i{background:var(--gold)}
+.epic .ghost{background:#ffffff30;color:#fff}
+.crumb{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-weight:800}
+.crumb button{color:var(--blue);padding:0 4px;min-height:36px}
+.crumb span{color:var(--mute)}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line)}
+.mrow:first-child{border-top:0}
+.mrow b{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:16px}
+.mrow .bar{grid-column:1/-1}
+.mrow .go{color:var(--blue);font-weight:800;font-size:20px}
+.ref{background:var(--soft);border-radius:16px;padding:10px 14px;margin-bottom:14px}
+.ref summary{font-weight:800;cursor:pointer;min-height:32px;display:flex;align-items:center}
+.ref p{margin:6px 0 4px;white-space:pre-wrap}
+.act{margin:10px 0}
+.act .row{justify-content:space-between;font-weight:700}
+.it2{padding:10px 0;border-top:1px solid var(--line)}
+.it2:first-of-type{border-top:0}
+.it2 .qt{display:block;width:100%;margin-bottom:6px}
+.dch{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dc{min-height:44px;border-radius:12px;background:var(--soft);font-size:12px;font-weight:800;line-height:1.1;padding:2px;color:var(--mute)}
+.dc.on{background:var(--blue);color:#fff}
+.dc.dn{background:var(--mint);color:#fff}
+.dc.td{outline:2px solid var(--gold);outline-offset:1px}
+.req{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:6px 0}
+.req.done .qt{text-decoration:line-through;color:var(--mute)}
+.req.done .ck{background:var(--mint);border-color:var(--mint);color:#fff}.req.done .ck svg{opacity:1}
+.tgt{background:var(--soft);border-radius:14px;padding:10px 12px;margin:10px 0;display:block;width:100%;text-align:left;font-weight:700}
+.tgt small{display:block;color:var(--mute);font-weight:800;font-size:12px}
+.msr{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;margin-bottom:8px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}
+.arow{display:grid;grid-template-columns:1fr 84px auto;gap:6px;align-items:center;margin-bottom:8px}
+.mini{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;background:light-dark(#2b2f55,#121733);color:#fff;border-radius:14px;padding:6px 10px;margin:8px 0}
+
+.mini b{font-size:14px}
+.mapw{border-radius:18px;overflow:hidden;border:2px solid var(--line);margin-bottom:6px}
+.mapw svg{display:block;width:100%;height:auto}
+</style>
+
+<style>
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.badge{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px;text-align:center}
+.badge svg{width:40px;height:40px}
+.badge.off{opacity:.45;filter:grayscale(1)}
+.badge b{display:block;font-family:Cinzel,Georgia,serif;font-weight:700;margin-top:4px;font-size:15px}
+.stat{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.stat:first-child{border-top:0}
+.rw{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.rw:first-child{border-top:0}
+.coin{display:inline-flex;gap:4px;align-items:center;font-weight:900}
+.coin svg{width:16px;height:16px}
+.studio{display:grid;grid-template-columns:160px 1fr;gap:16px;align-items:center}
+@media(max-width:430px){.studio{grid-template-columns:1fr;justify-items:center}}
+.studio .big{position:relative;width:160px;height:160px;border-radius:26px;background:radial-gradient(circle at 50% 70%,light-dark(#d9e8ff,#2a3766),light-dark(#eef3ff,#18203b))}
+
+.studio .big .pet{position:absolute;right:-6px;bottom:2px;width:64px;height:64px}
+.opt{margin:8px 0}
+.opt>div:first-child{font-size:13px;font-weight:900;color:var(--mute);margin-bottom:4px}
+.sws{display:flex;gap:6px;flex-wrap:wrap}
+.swb{width:36px;height:36px;min-height:36px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 2px var(--line)}
+.swb.on{box-shadow:0 0 0 3px var(--blue)}
+.chip{border-radius:99px;background:var(--soft);padding:0 14px;font-weight:800;font-size:14px;min-height:38px}
+.chip.on{background:var(--blue);color:#fff}
+.cls{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.cls button{background:var(--soft);border-radius:14px;padding:8px 10px;text-align:left;border:2px solid transparent}
+.cls button.on{border-color:var(--blue);background:light-dark(#e3ebff,#25336a)}
+.cls b{display:block;font-family:Cinzel,Georgia,serif}
+.cls span{font-size:12px;color:var(--mute);font-weight:800}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.itc{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px;display:grid;gap:6px;align-content:start}
+.itc .pv{border-radius:14px;background:radial-gradient(circle at 50% 70%,light-dark(#dde9ff,#2a3766),light-dark(#f2f6ff,#18203b));aspect-ratio:1}
+
+.itc b{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:15px;line-height:1.2}
+.itc .row button{flex:1;min-height:40px;padding:0 8px;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.itc .row button svg{width:16px;height:16px;flex:none}
+.rar{font-size:12px;font-weight:900}
+.sts{font-size:13px;font-weight:800;display:flex;flex-wrap:wrap;gap:2px 10px}
+.slot{display:grid;grid-template-columns:90px 1fr auto;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.slot:first-child{border-top:0}
+.slot>span:first-child{font-size:13px;font-weight:900;color:var(--mute)}
+.cst{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.cst div{background:var(--soft);border-radius:14px;padding:8px 10px}
+.cst b{font-family:Cinzel,Georgia,serif;font-size:22px;display:block}
+.cst span{font-size:12px;font-weight:800;color:var(--mute)}
+.pet-card{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center}
+
+.entry{border-top:1px solid var(--line);padding:10px 0}
+.entry:first-child{border-top:0}
+.saga h3{font-size:20px;margin:2px 0 8px}
+.saga p{margin:0;white-space:pre-wrap;font-size:16.5px;line-height:1.65}
+.fld{margin:10px 0}
+.fld label{display:block;font-weight:800;font-size:14px;margin-bottom:5px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.days label{display:grid;place-items:center;min-height:44px;border-radius:12px;background:var(--soft);font-weight:800;font-size:13px;cursor:pointer;text-align:center;line-height:1.1}
+.days input,.seg input,.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.days label:has(input:checked){background:var(--blue);color:#fff}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{flex:1;min-height:44px;display:grid;place-items:center;border-radius:12px;background:var(--soft);font-weight:800;font-size:14px;cursor:pointer;padding:0 8px;text-align:center}
+.seg label:has(input:checked){background:var(--blue);color:#fff}
+.seg.cols label:has(input:checked){outline:3px solid var(--ink);outline-offset:2px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.pick label{border-radius:99px;background:var(--soft);padding:9px 14px;font-weight:800;cursor:pointer}
+.pick label:has(input:checked){background:var(--blue);color:#fff}
+</style>
+
+<style>
+nav.bn{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav.bn .in{max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.bn button{display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:900;color:var(--mute);border-radius:14px;padding:4px 0;min-height:54px}
+nav.bn svg{width:24px;height:24px}
+nav.bn button.on{color:var(--blue);background:var(--soft)}
+#veil{position:fixed;inset:0;background:#070b1ccc;z-index:10;display:flex;align-items:flex-end;justify-content:center}
+#veil[hidden]{display:none}
+.sh{background:var(--bg);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:90vh;overflow-y:auto;animation:up .22s ease-out}
+.sh h3{font-size:21px;margin-bottom:6px}
+.sh .loot{text-align:center}
+
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:800;padding:10px 18px;border-radius:16px;z-index:20;max-width:92vw;text-align:center;transition:opacity .3s,top .3s}
+#toast[hidden]{display:block;opacity:0;top:-60px;pointer-events:none}
+.pop{position:fixed;z-index:30;font-family:Cinzel,Georgia,serif;font-weight:800;color:var(--blue);font-size:18px;pointer-events:none;animation:fly .9s ease-out forwards;text-shadow:0 2px 0 var(--card);white-space:nowrap}
+.pop.dmg{color:var(--hp);font-size:22px}.pop.crit{color:var(--gold);font-size:26px}
+@keyframes fly{to{transform:translateY(-50px);opacity:0}}
+.cf{position:fixed;top:-12px;width:10px;height:14px;z-index:25;pointer-events:none;animation:fall 1.6s ease-in forwards;border-radius:3px}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+</style>
+<style>
+/* pixel sprites from the atlas */
+.spr{display:inline-block;flex:none;width:calc(var(--w)*var(--k)*1px);height:calc(var(--h)*var(--k)*1px);background:url(art/sprites.png) no-repeat;background-size:calc(1024px*var(--k)) calc(218px*var(--k));background-position:calc(var(--x)*var(--k)*-1px) calc(var(--y)*var(--k)*-1px);image-rendering:pixelated;vertical-align:bottom}
+.spr[data-a]{animation:sp var(--d,.8s) steps(var(--n)) infinite}
+@keyframes sp{to{background-position-x:calc((var(--x) + var(--w)*var(--n))*var(--k)*-1px)}}
+.hero,.mon,.pet-s{position:relative;display:inline-flex;align-items:flex-end;justify-content:center;flex:none}
+.hero .body{filter:hue-rotate(var(--dye,0deg));display:flex}
+.hero .wpn{position:absolute;transform:rotate(18deg);transform-origin:50% 90%;display:flex;align-items:flex-end}
+.hero .off{position:absolute;display:flex;filter:drop-shadow(0 2px 0 #0006)}
+.hero.ko .body{transform:rotate(-80deg) translate(-20%,10%);opacity:.85}
+.shadow{position:absolute;left:12%;right:12%;bottom:-2px;height:14%;max-height:12px;border-radius:50%;background:#0006}
+.aura{position:absolute;left:-18%;right:-18%;bottom:-8%;height:40%;border-radius:50%;background:radial-gradient(closest-side,var(--ac),transparent);opacity:.75;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.zz{position:absolute;right:-10px;top:-6px;font:700 16px 'Pixelify Sans',monospace;color:#fff;text-shadow:0 2px 0 #000}
+.mon.dead .spr{filter:grayscale(1) brightness(.7);transform:rotate(-90deg) translateX(-20%)}
+.pet-s.sleepy .spr{filter:brightness(.85)}.pet-s.lonely .spr{filter:grayscale(.7)}
+.egg{display:block;filter:drop-shadow(0 3px 0 #0005)}
+.burst{position:absolute;left:50%;top:45%;width:12px;height:12px;margin:-6px;border-radius:50%;box-shadow:0 0 0 4px var(--bc),0 0 24px 10px var(--bc);animation:bst .45s ease-out forwards;pointer-events:none}
+@keyframes bst{to{transform:scale(6);opacity:0}}
+.ibox{display:grid;place-items:center;aspect-ratio:1;border-radius:12px;background:radial-gradient(circle,color-mix(in srgb,var(--rc) 28%,transparent),transparent 70%),url(art/floor.png) 0 0/96px;image-rendering:pixelated;border:3px solid var(--rc);box-shadow:inset 0 0 0 2px #0006}
+.ibox svg{filter:drop-shadow(0 3px 0 #000a)}
+/* dungeon header */
+.top{background:url(art/floor.png) 0 0/192px;image-rendering:pixelated}
+.scene{position:absolute;left:0;right:0;top:0;height:96px;background:url(art/wall.png) 0 0/384px 96px repeat-x;image-rendering:pixelated;box-shadow:0 6px 0 #0004}
+.top::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,#0b0f2299);pointer-events:none}
+.scene .dec{position:absolute;display:flex}
+.top .in{z-index:2;grid-template-columns:minmax(0,1fr);padding:22px 14px 14px;gap:12px}
+.top .stage{height:150px;justify-content:center;gap:18px}
+.hud{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;align-items:center}
+.hud .hn,.hud .hl{grid-column:1}.hud .mb,.hud .chips{grid-column:2}
+.hud .hn{grid-row:1/3;align-self:end}.hud .hl{grid-row:3}
+.hud .mb{margin-top:0}.hud .chips{margin-top:2px}
+@media(max-width:380px){.hud{grid-template-columns:1fr}.hud>*{grid-column:1!important;grid-row:auto!important}}
+.boss h3{font-size:15px}
+.stage{width:auto;height:auto;display:flex;align-items:flex-end;gap:2px}
+.stage .hslot,.stage .pslot{display:flex;align-items:flex-end}
+.hud{font-family:Nunito}
+.chips .px{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center}
+h1,h2,h3{font-family:'Pixelify Sans',Cinzel,monospace;font-weight:700;letter-spacing:.02em}
+.gh b,.mrow b,.nav3 b,.badge b,.itc b,.cls b,.cst b,.banner b{font-family:'Pixelify Sans',Cinzel,monospace}
+/* arena */
+.boss{background:linear-gradient(180deg,#0b0f22cc,#1c1030ee),url(art/floor.png) 0 0/96px;grid-template-columns:120px 1fr}
+.boss .pit{height:120px;display:flex;align-items:flex-end;justify-content:center;position:relative}
+.mini .pit{display:flex;align-items:flex-end;justify-content:center;height:72px}
+.mini{grid-template-columns:72px 1fr;background:linear-gradient(180deg,#0b0f22dd,#1c1030ee),url(art/floor.png) 0 0/64px}
+/* hero studio */
+.studio .big{display:flex;align-items:flex-end;justify-content:center;gap:4px;padding-bottom:14px;background:linear-gradient(180deg,#0b0f2288,#0b0f2200),url(art/floor.png) 0 0/96px;image-rendering:pixelated}
+.cls button{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center}
+.cls .spr{grid-row:span 2}
+.itc .pv{display:grid;place-items:center;background:none}
+/* level map */
+.lmap{height:560px;overflow-y:auto;border-radius:20px;border:3px solid #2a2140;background:#14101f url(art/floor.png) 0 0/128px;image-rendering:pixelated;position:relative;scroll-behavior:smooth}
+.lin{position:relative}
+.trail{position:absolute;inset:0;width:100%;height:100%}
+.floor{position:absolute;left:0;right:0;border-top:4px solid #2a2140;background:linear-gradient(180deg,#00000055,transparent 40%)}
+.floor.fut{background:#0b0a14aa}.floor.past{background:linear-gradient(180deg,#ffffff10,transparent)}
+.floor span{position:absolute;left:8px;top:6px;font:700 13px 'Pixelify Sans',monospace;color:#e9d3a1;background:#2a2140;padding:2px 8px;border-radius:0 0 8px 0}
+.node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:0;color:#fff;text-align:center;z-index:2}
+.node .disc{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 14px 'Pixelify Sans',monospace;background:#3b3560;border:4px solid #2a2140;box-shadow:0 4px 0 #2a2140,inset 0 -4px 0 #0004}
+.node.won .disc,.node.lost .disc{background:#19b47e}.node.lost .disc{background:#8a6a3a}.node.skip .disc{background:#4b4660;opacity:.7}
+.node.cur .disc{background:#f2b53a;color:#2a1c00;animation:bob 1.2s ease-in-out infinite}
+.node.next .disc{background:#2e2a45;color:#9a94b8}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.node .me,.node .foe{position:absolute;bottom:34px;left:50%;transform:translateX(-50%)}
+.node .foe{opacity:.9}
+.node .lab small,.node small{font-size:11px;font-weight:900;text-shadow:0 2px 0 #000;white-space:nowrap}
+.node b{font:700 13px 'Pixelify Sans',monospace;text-shadow:0 2px 0 #000;white-space:nowrap}
+.stars{display:flex;gap:2px;justify-content:center}
+.st{width:12px;height:12px;background:#3a3550;clip-path:polygon(50% 0,62% 35%,100% 38%,70% 60%,80% 100%,50% 76%,20% 100%,30% 60%,0 38%,38% 35%)}
+.st.on{background:#ffd36b}
+.node.lord,.node.fin{padding:4px 8px;border-radius:14px;background:#2a2140cc}
+.node.fin{border:2px solid #e5484d}
+.node.won.fin,.node.won.lord{border:2px solid #19b47e}
+.studio .big{width:200px;height:auto;min-height:190px}
+.dye{display:grid;justify-items:center;gap:2px;background:var(--soft);border-radius:12px;padding:6px 8px;border:2px solid transparent;font-size:11px;font-weight:800}
+.dye.on{border-color:var(--blue)}
+.tale{border-color:#e9d3a1;background:linear-gradient(180deg,light-dark(#fffaf0,#221c33),var(--card))}
+.pet-card{grid-template-columns:120px 1fr}
+.seg label .spr{margin:4px auto 0}
+.nav3 b{font-size:15px}
+.tabs button{font-size:14px}
+.tbk{margin-top:12px;display:grid;gap:6px}
+.tbk h3{font-size:19px;margin:0}
+.tbk p{margin:0;white-space:pre-wrap;font-size:16.5px;line-height:1.65}
+.mine{white-space:pre-wrap;background:var(--soft);border-radius:14px;padding:10px 12px;margin-top:8px;font-size:15px}
+.ref p{white-space:normal}
+</style>
+<nav class="bn" id="bn"><div class="in">
+<button data-act="tab" data-v="today" aria-label="Today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>Battle</button>
+<button data-act="tab" data-v="plan" aria-label="Plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Journey</button>
+<button data-act="tab" data-v="hero" aria-label="Hero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg>Hero</button>
+<button data-act="tab" data-v="shop" aria-label="Shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 8h16l-1.5 12h-13z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg>Market</button>
+<button data-act="tab" data-v="journal" aria-label="Journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11M9 8h6"/></svg>Saga</button>
+</div></nav>
+<div id="veil" hidden><div id="sheet"></div></div>
+<div id="toast" hidden></div>
+<script>
+(()=>{
+/* =========================================================
+   Quest Log — core helpers, constants and data
+   ========================================================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d||1)};
+const addDays=(d,n)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x};
+const today=()=>dkey(new Date());
+const yesterday=()=>dkey(addDays(new Date(),-1));
+const mkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+const fmt=(d,o)=>d.toLocaleDateString('en-US',o);
+const short=d=>fmt(d,{month:'short',day:'numeric'});
+const monthName=k=>fmt(parse(k),{month:'long',year:'numeric'});
+/* deterministic hash + seeded random, so rolls can't be re-rolled by undoing */
+const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const rng=seed=>{let a=hash(seed)||1;return()=>{a^=a<<13;a^=a>>>17;a^=a<<5;return(a>>>0)/4294967296}};
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const COLORS=['#3b6ef5','#e5484d','#19b47e','#f59f00','#8b5cf6','#0ea5e9','#e64980','#495057'];
+const MOODS=['Rough','Meh','Okay','Good','Great'];
+const SIZES={10:'Small',20:'Medium',40:'Big'};
+const SKIN=['#ffe0c2','#f5c29a','#d9965f','#a8693c','#6b4226'];
+const HAIRC=['#2b1d14','#5a3a22','#a0522d','#e8b04b','#d9d9d9','#e2556b','#3d6bff'];
+const OUTF=['#e8e2d4','#3b6ef5','#19b47e','#c0392b','#f2b53a','#2c2f4a','#8b5cf6'];
+const HAIRS=['Short','Long','Spiky','Bun','Bald'];
+const OL='#2a2140';
+const IC={
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+ x:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ coin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f2b53a" stroke="#c98d10" stroke-width="2"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 010 3h-3a1.5 1.5 0 000 3h4" stroke="#7a5200" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>',
+ flame:'<svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 2c1 4 6 6 6 12a6 6 0 01-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="#ff6b4a"/></svg>',
+ heart:'<svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.8-8 11-8 11z" fill="#ff5a6a"/></svg>',
+ star:'<svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z" fill="#f2b53a"/></svg>',
+ badge:'<svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z" fill="currentColor"/></svg>'
+};
+const face=m=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/><path d="${['M8 16.5q4-3 8 0','M8.5 16l7-1','M8 15h8','M8 14.5q4 3 8 0','M7.5 13.5q4.5 5 9 0'][m]}"/></svg>`;
+
+/* ---------- classes, combat stats, gear ---------- */
+const CLASSES={
+ warrior:{n:'Warrior',d:'+10% Power',b:{pow:10},spr:'knight'},
+ mage:{n:'Mage',d:'+10% Wisdom',b:{wis:10},spr:'wizzard'},
+ ranger:{n:'Ranger',d:'+6% Crit',b:{crit:6},spr:'elf'},
+ rogue:{n:'Rogue',d:'+10 Luck',b:{luck:10},spr:'lizard'},
+ paladin:{n:'Paladin',d:'+12 Defense',b:{def:12},spr:'knight'},
+ monk:{n:'Monk',d:'+10% Fortune',b:{gold:10},spr:'elf'}
+};
+const STATN={pow:['Power','% more boss damage'],crit:['Crit','% chance of a double hit'],def:['Defense','blocks boss counterattacks'],wis:['Wisdom','% more XP'],luck:['Luck','more & better loot'],gold:['Fortune','% more coins']};
+const RAR=[{n:'Common',c:'#8f98ab',m:1,metal:'#c9d1de',cloth:'#8a6a4a'},{n:'Rare',c:'#3b82f6',m:1.6,metal:'#8fbaff',cloth:'#2f6bd8'},{n:'Epic',c:'#a855f7',m:2.4,metal:'#cfa8ff',cloth:'#7c3aed'},{n:'Legendary',c:'#f59e0b',m:3.5,metal:'#ffd36b',cloth:'#d97706'}];
+const SLOTS=[['weapon','Weapon'],['offhand','Off-hand'],['head','Head'],['body','Armor'],['cape','Cape'],['trinket','Trinket']];
+const BASES={
+ sword:{slot:'weapon',n:'Sword',st:{pow:8,crit:2},mat:1},axe:{slot:'weapon',n:'Axe',st:{pow:11},mat:1},hammer:{slot:'weapon',n:'Hammer',st:{pow:9,def:3},mat:1},spear:{slot:'weapon',n:'Spear',st:{pow:7,crit:4},mat:1},staff:{slot:'weapon',n:'Staff',st:{wis:7,pow:3},mat:0},bow:{slot:'weapon',n:'Bow',st:{crit:6,pow:4},mat:0},dagger:{slot:'weapon',n:'Dagger',st:{crit:5,luck:4},mat:1},
+ buckler:{slot:'offhand',n:'Buckler',st:{def:6},mat:0},kite:{slot:'offhand',n:'Kite Shield',st:{def:9},mat:1},tome:{slot:'offhand',n:'Tome',st:{wis:6},mat:0},
+ cap:{slot:'head',n:'Cap',st:{luck:3,def:2},mat:0},hood:{slot:'head',n:'Hood',st:{crit:3,luck:3},mat:0},wizard:{slot:'head',n:'Wizard Hat',st:{wis:6},mat:0},helm:{slot:'head',n:'Helm',st:{def:7},mat:1},crown:{slot:'head',n:'Circlet',st:{gold:6,wis:3},mat:1},
+ tunic:{slot:'body',n:'Tunic',st:{def:3,gold:2},mat:0},leather:{slot:'body',n:'Leather Vest',st:{def:5,crit:2},mat:0},robe:{slot:'body',n:'Robe',st:{wis:5,def:2},mat:0},plate:{slot:'body',n:'Plate Armor',st:{def:10},mat:1},
+ cape:{slot:'cape',n:'Cape',st:{luck:3,gold:2},mat:0},
+ amulet:{slot:'trinket',n:'Amulet',st:{luck:5},mat:1},ring:{slot:'trinket',n:'Ring',st:{gold:5},mat:1},charm:{slot:'trinket',n:'Charm',st:{crit:3,wis:3},mat:0}
+};
+const MAT=[['Iron','Tempered','Runed','Sunforged'],['Wool','Silk','Starweave','Phoenix']];
+const SUFFIX=['of Focus','of Resolve','of Dawn','of the Steady Hand','of Discipline','of the Long Road','of Momentum','of Embers'];
+function makeItem(base,rar,lvl,seed){
+ const B=BASES[base],r=rng(seed),st={};
+ for(const[k,v]of Object.entries(B.st))st[k]=Math.max(1,Math.round(v*(1+lvl*.12)*RAR[rar].m*(0.85+r()*.3)));
+ if(rar>=2){const extra=Object.keys(STATN)[Math.floor(r()*6)];st[extra]=(st[extra]||0)+Math.round(2+lvl*.4*rar)}
+ const name=`${MAT[B.mat?0:1][rar]} ${B.n}${rar?' '+SUFFIX[Math.floor(r()*SUFFIX.length)]:''}`;
+ return {id:uid(),base,slot:B.slot,rar,lvl,name,st};
+}
+const itemPower=it=>Object.values(it.st).reduce((a,b)=>a+b,0);
+const itemPrice=it=>Math.round(30*RAR[it.rar].m**1.7*(1+it.lvl*.12));
+
+/* ---------- monsters ---------- */
+const BOSSES=[{k:'orc_warrior',n:'Orc Warrior'},{k:'orc_shaman',n:'Orc Shaman'},{k:'orc_masked',n:'Masked Orc'},{k:'skelet',n:'Skeleton'},{k:'goblin',n:'Goblin Chief'},{k:'chort',n:'Chort'},{k:'wogol',n:'Wogol'},{k:'necromancer',n:'Necromancer'},{k:'zombie',n:'Zombie'},{k:'zombie_ice',n:'Frost Zombie'}];
+const LORDS=[{k:'ogre',n:'Ogre'},{k:'zombie_big',n:'Giant Zombie'},{k:'demon_big',n:'Big Demon'}];
+const COMPS={swampy:{n:'Swampy',b:'crit',spr:'swampy'},muddy:{n:'Muddy',b:'wis',spr:'muddy'},imp:{n:'Imp',b:'pow',spr:'imp'}};
+const STAGES=[{n:'Egg',at:0},{n:'Hatchling',at:30},{n:'Young',at:150},{n:'Grown',at:400},{n:'Legendary',at:900}];
+
+const ACH=[
+ ['first','First step','Complete your first quest',()=>S.hero.done>=1],
+ ['goal','Quest giver','Create a long-term goal',()=>S.goals.length>=1],
+ ['slayer','Boss slayer','Defeat a weekly boss',()=>S.wgoals.some(w=>w.defeated)],
+ ['dungeon','Dungeon delver','Defeat a monthly dungeon lord',()=>S.mgoals.some(m=>m.bonus)],
+ ['mile','Castle taker','Reach a required milestone',()=>S.goals.some(g=>g.reqs.some(r=>r.done))],
+ ['wind','Second wind','Come back the day after a miss',()=>S.hero.resil>=1],
+ ['hatch','Hatched!','Hatch your companion egg',()=>S.comp.bond>=30],
+ ['epic','Shiny!','Find an epic item',()=>S.inv.some(i=>i.rar>=2)],
+ ['legend','Legendary','Find a legendary item',()=>S.inv.some(i=>i.rar>=3)],
+ ['combo5','Combo ×5','Finish 5 quests in one day',()=>(S.log[today()]?.c||0)>=5],
+ ['streak7','Unstoppable','Keep a 7-day streak',()=>S.hero.best>=7],
+ ['streak30','Legend','Keep a 30-day streak',()=>S.hero.best>=30],
+ ['lvl5','Rising hero','Reach level 5',()=>lvl(S.hero.xp).l>=5],
+ ['lvl10','Champion','Reach level 10',()=>lvl(S.hero.xp).l>=10],
+ ['q50','Workhorse','Complete 50 quests',()=>S.hero.done>=50],
+ ['bard','Bard','Have a reflection retold as a tale',()=>Object.values(S.tales).some(o=>Object.keys(o).length)],
+ ['tale','Living legend','Have the bard tell your whole tale',()=>!!S.tale],
+ ['wrev','Look back','Write a weekly review',()=>Object.keys(S.reviews.week).length>=1],
+ ['j7','Storyteller','Write 7 daily reflections',()=>Object.values(S.log).filter(l=>l.note).length>=7]
+];
+
+const blankHero=()=>({name:'',xp:0,coins:0,done:0,best:0,resil:0,hp:100,ko:false,koN:0,look:{cls:'warrior',sex:'m',dye:0},eq:{}});
+const blank=()=>({v:5,tale:null,tales:{day:{},week:{},month:{}},hero:blankHero(),weekStart:0,stats:[],goals:[],mgoals:[],wgoals:[],items:[],log:{},rewards:[],buys:[],reviews:{week:{},month:{}},ach:{},inv:[],comp:{sp:'',name:'',bond:0,last:''},saga:{},feed:[],dropped:{},shop:{day:'',stock:[]},updated:0});
+let S=null,doc=null,dbOK=false,saveT=null,writing=false,again=false;
+const ui={form:null,tab:'today',goal:null,month:null,editM:null,jt:'day',st:'shop',slot:'weapon'};
+
+const wstart=(d,ws=S.weekStart)=>addDays(d,-((d.getDay()-ws+7)%7));
+const wkey=d=>dkey(wstart(d));
+const lvl=xp=>{let l=1,need=100;while(xp>=need){xp-=need;l++;need=100+(l-1)*50}return{l,into:xp,need}};
+const slvl=xp=>{const l=Math.floor(Math.sqrt(xp/40))+1,lo=40*(l-1)**2,hi=40*l**2;return{l,p:(xp-lo)/(hi-lo)}};
+const stat=id=>S.stats.find(s=>s.id==id);
+const goal=id=>S.goals.find(g=>g.id==id);
+const mg=id=>S.mgoals.find(m=>m.id==id);
+const wg=id=>S.wgoals.find(w=>w.id==id);
+const inv=id=>S.inv.find(i=>i.id==id);
+const goalOfW=w=>goal(mg(w?.mg)?.goal);
+const L=k=>S.log[k]??={c:0};
+const weekDates=k=>[...Array(7)].map((_,i)=>dkey(addDays(parse(k),i)));
+const weekLabel=k=>{const s=parse(k);return `${short(s)} – ${short(addDays(s,6))}`};
+const weekMonth=k=>mkey(addDays(parse(k),3));
+function weeksOfMonth(mk){const md=parse(mk),out=[];for(let s=wstart(addDays(md,-3));;s=addDays(s,7)){const k=dkey(s);const wm=weekMonth(k);if(wm>mk)break;if(wm==mk)out.push(k)}return out}
+const mgFor=(gid,mk)=>S.mgoals.find(m=>m.goal==gid&&m.month==mk);
+function ensureM(gid,mk){let m=mgFor(gid,mk);if(!m){m={id:uid(),goal:gid,month:mk,title:'',plan:'',actions:[],bonus:0};S.mgoals.push(m)}return m}
+function ensureW(m,wk){let w=S.wgoals.find(x=>x.mg==m.id&&x.week==wk);if(!w){w={id:uid(),mg:m.id,week:wk,title:'',plan:'',bonus:0,hits:{}};S.wgoals.push(w)}return w}
+function goalMonths(g){
+ const out=new Set(),now=mkey(new Date());let s=g.start||now;if(s>now)s=now;
+ const end=g.deadline?g.deadline.slice(0,7):mkey(new Date(parse(now).getFullYear(),parse(now).getMonth()+2,1));
+ for(let d=parse(s),n=0;mkey(d)<=end&&n<36;d=new Date(d.getFullYear(),d.getMonth()+1,1),n++)out.add(mkey(d));
+ S.mgoals.filter(m=>m.goal==g.id).forEach(m=>out.add(m.month));
+ for(let i=0;out.size<3&&i<3;i++)out.add(mkey(new Date(parse(now).getFullYear(),parse(now).getMonth()+i,1)));
+ return [...out].sort();
+}
+
+/* sprite atlas (16x16 DungeonTileset II by 0x72, CC0) and icons (game-icons.net, CC BY 3.0) */
+const AT={"w":1024,"h":218,"s":{"weapon_big_hammer":[0,0,10,37,1],"demon_big_run":[11,0,32,36,4],"demon_big_idle":[140,0,32,36,4],"zombie_big_idle":[269,0,32,34,4],"zombie_big_run":[398,0,32,34,4],"archer_m_idle":[527,0,32,32,4],"archer_m_run":[656,0,32,32,4],"ogre_run":[785,0,32,32,4],"ogre_idle":[0,38,32,32,4],"explosion":[0,71,256,32,6],"weapon_red_magic_staff":[0,104,8,30,1],"weapon_lavish_sword":[9,104,10,30,1],"weapon_anime_sword":[20,104,12,30,1],"weapon_spear":[33,104,6,30,1],"weapon_duel_sword":[40,104,9,30,1],"weapon_green_magic_staff":[50,104,8,30,1],"weapon_katana":[59,104,6,29,1],"weapon_knight_sword":[66,104,10,29,1],"wizzard_m_idle":[77,104,16,28,4],"wizzard_m_hit":[142,104,16,28,1],"wizzard_m_run":[159,104,16,28,4],"wizard_m_sleep":[224,104,16,28,4],"wizzard_f_hit":[289,104,16,28,1],"wizzard_f_idle":[306,104,16,28,4],"wizzard_f_run":[371,104,16,28,4],"elf_m_idle":[436,104,16,28,4],"elf_m_hit":[501,104,16,28,1],"elf_m_run":[518,104,16,28,4],"elf_f_hit":[583,104,16,28,1],"elf_f_run":[600,104,16,28,4],"elf_f_idle":[665,104,16,28,4],"lizard_m_hit":[730,104,16,28,1],"lizard_m_idle":[747,104,16,28,4],"lizard_m_run":[812,104,16,28,4],"lizard_f_run":[877,104,16,28,4],"lizard_f_idle":[942,104,16,28,4],"lizard_f_hit":[1007,104,16,28,1],"knight_f_hit":[0,135,16,28,1],"knight_f_idle":[17,135,16,28,4],"knight_f_sleep":[82,135,16,28,4],"knight_f_run":[147,135,16,28,4],"knight_m_sleep":[212,135,16,28,4],"knight_m_idle":[277,135,16,28,4],"knight_m_hit":[342,135,16,28,1],"knight_m_run":[359,135,16,28,4],"weapon_saw_sword":[424,135,10,25,1],"chort_run":[435,135,16,24,4],"chort_idle":[500,135,16,24,4],"weapon_hammer":[565,135,10,24,1],"weapon_mace":[576,135,10,24,1],"weapon_baton_with_spikes":[587,135,10,22,1],"weapon_machete":[598,135,5,22,1],"weapon_golden_sword":[604,135,10,22,1],"crate":[615,135,16,22,1],"weapon_red_gem_sword":[632,135,10,21,1],"weapon_regular_sword":[643,135,10,21,1],"weapon_rusty_sword":[654,135,10,21,1],"weapon_axe":[665,135,9,21,1],"necromancer_run":[675,135,16,20,4],"necromancer_idle":[740,135,16,20,4],"wogol_run":[805,135,16,20,4],"wogol_idle":[870,135,16,20,4],"orc_warrior_idle":[935,135,16,20,4],"orc_warrior_run":[0,164,16,20,4],"orc_masked_run":[65,164,16,20,4],"orc_masked_idle":[130,164,16,20,4],"orc_shaman_idle":[195,164,16,20,4],"orc_shaman_run":[260,164,16,20,4],"weapon_cleaver":[325,164,8,19,1],"chest_empty_open":[334,164,16,16,3],"chest_mimic_open":[383,164,16,16,3],"chest_full_open":[432,164,16,16,3],"floor_spikes":[481,164,16,16,4],"swampy_idle":[546,164,16,16,4],"swampy_run":[611,164,16,16,4],"muddy_idle":[676,164,16,16,4],"muddy_run":[741,164,16,16,4],"wall_fountain_basin_blue":[806,164,16,16,3],"wall_fountain_mid_blue":[855,164,16,16,3],"wall_fountain_mid_red":[904,164,16,16,3],"wall_fountain_basin_red":[953,164,16,16,3],"skelet_run":[0,185,16,16,4],"skelet_idle":[65,185,16,16,4],"zombie_idle":[130,185,16,16,4],"zombie_run":[195,185,16,16,4],"zombie_tiny_run":[260,185,16,16,4],"zombie_tiny_idle":[325,185,16,16,4],"zombie_ice_run":[390,185,16,16,4],"zombie_ice_idle":[455,185,16,16,4],"imp_idle":[520,185,16,16,4],"imp_run":[585,185,16,16,4],"goblin_idle":[650,185,16,16,4],"goblin_run":[715,185,16,16,4],"flask_small_blue":[780,185,16,16,1],"flask_small_red":[797,185,16,16,1],"flask_small_green":[814,185,16,16,1],"flask_small_yellow":[831,185,16,16,1],"flask_big_red":[848,185,16,16,1],"flask_big_yellow":[865,185,16,16,1],"flask_big_blue":[882,185,16,16,1],"flask_big_green":[899,185,16,16,1],"chest_gold_full":[916,185,16,16,1],"chest_gold_empty":[933,185,16,16,1],"skull":[950,185,16,16,1],"column_top":[967,185,16,16,1],"column_mid":[984,185,16,16,1],"coulmn_base":[1001,185,16,16,1],"wall_mid":[0,202,16,16,1],"wall_left":[17,202,16,16,1],"wall_right":[34,202,16,16,1],"wall_banner_red":[51,202,16,16,1],"wall_banner_blue":[68,202,16,16,1],"wall_banner_green":[85,202,16,16,1],"wall_banner_yellow":[102,202,16,16,1],"wall_column_top":[119,202,16,16,1],"wall_column_mid":[136,202,16,16,1],"wall_coulmn_base":[153,202,16,16,1],"wall_grate_1":[170,202,16,16,1],"floor_1":[187,202,16,16,1],"floor_2":[204,202,16,16,1],"floor_3":[221,202,16,16,1],"floor_4":[238,202,16,16,1],"floor_5":[255,202,16,16,1],"floor_6":[272,202,16,16,1],"floor_7":[289,202,16,16,1],"floor_8":[306,202,16,16,1],"wall_fountain_top":[323,202,16,16,1],"wall_top_mid":[340,202,16,16,1],"weapon_knife":[357,202,6,13,1],"heart_full":[364,202,10,10,1],"heart_empty":[375,202,10,10,1],"heart_half":[386,202,10,10,1],"mana":[397,202,8,10,1],"coin":[406,202,8,8,4]}};
+const GI={"cap":"<path fill=\"currentColor\" d=\"M257.375 32.03C139.957 87.197 42.343 247.886 17.5 367.75c71.742 0 124.22 22.845 162.094 63.03l10.47-11.436c-28.06-28.873-64.935-52.446-113.564-75.906c26.142-65.033 66.028-163.458 116.72-169.188c19.835-2.243 41.05 9.735 64.155 43.438c72.33-120.27 141.014 38.54 180.875 125.75c-47.687 25.854-84.5 49.463-112.97 78.718l9.25 10.406c37.335-39.758 89.657-64.812 162.72-64.812C467.784 249.384 377.24 90.37 257.375 32.03m-79.72 243.314c-15.3-.083-26.405 6.436-26.405 16.656c0 12.58 16.834 26.038 37.594 30.063s37.594-2.92 37.594-15.5s-16.835-26.038-37.594-30.063c-3.893-.755-7.657-1.137-11.188-1.156zm156.345 0c-3.53.02-7.295.4-11.188 1.156c-20.76 4.025-37.593 17.483-37.593 30.063s16.833 19.524 37.592 15.5c20.76-4.025 37.594-17.484 37.594-30.063c0-10.22-11.105-16.74-26.406-16.656z\"/>","hood":"<path fill=\"currentColor\" d=\"M256 23.316c-27.177 0-58.578 5.75-79.525 17.967c-20.688 13.774-43.22 60.756-43.22 60.756a333 333 0 0 0-9.16 16.376c-36.372 69.627-61.496 175.763-62.4 317.686c46.593 26.853 97.436 44.53 142.05 52.582c-21.736-14.917-40.667-38.325-55.18-67.618c36.913-4.56 78.545-9.817 107.314-9.818c29.802 0 73.456 5.63 111.32 10.29c-14.484 29.072-33.326 52.308-54.946 67.144c44.615-8.052 91.458-25.727 138.05-52.58c-.903-141.923-26.027-248.06-62.4-317.686a331 331 0 0 0-9.16-16.375v-.003s-22.53-46.98-43.22-60.754c-23.52-11.95-52.347-17.967-79.524-17.967zm-.045 16.22c30.187 3.09 57.525 4.198 76.307 24.67c-18.46 21.81-45.975 49.5-76.29 49.503c-30.302.002-66.432-30.935-76.27-49.468c17.72-19.566 53.18-24.537 76.253-24.707zM170.57 80c5.43 12.588 52.522 49.167 85.375 49.25C289.09 129.333 336 91.16 342.32 80c0 0 12.28 18.68 18.594 31.057l4.55 10.906c20.518 45.148 32.614 92.753 32.614 158.1c0 45.65-8.408 88.144-22.873 123.724c-32.45-4.387-73.958-7.39-119.205-7.39c-43.513 0-83.54 2.78-115.408 6.896c-14.34-35.48-22.67-77.792-22.67-123.23c0-65.347 8.096-112.952 28.613-158.1l4.55-10.906C157.378 98.725 170.57 80 170.57 80\"/>","wizard":"<path fill=\"currentColor\" d=\"M416.125 42.406c-57.576.457-104.863 25.804-144.813 64.875c-41.984 41.063-75 97.61-100 155.5c.78 4.503 3.06 8.946 7.094 13.658c5.158 6.024 13.183 12.113 23.188 17.593c20.01 10.962 47.79 19.545 75.5 24.47s55.505 6.21 75.156 3.438c9.825-1.386 17.538-3.91 21.813-6.563s4.916-3.957 4.812-6.625l.72-.03c-3.408-42.828-6-88.797.092-131.94c2.82-19.972 7.668-39.434 15.22-57.624c-31.573 31.44-62.918 65.425-86.844 94.72c35.418-70.2 86.2-121.398 141.125-168.97c-11.376-1.71-22.42-2.584-33.063-2.5zM155.21 238.994a407 407 0 0 0-13.334.131c-23.138.575-44.227 2.91-61.876 7.188c-23.532 5.703-40.466 14.888-48.78 26.03c-8.317 11.144-10.08 24.667-.97 45.532c32.86 75.263 117.185 130.26 207.844 148.594c90.66 18.33 186.108.147 242.28-66.75c13.59-16.185 15.297-29.312 9.938-43.22c-5.358-13.908-19.586-28.878-40.78-42.75c-14.745-9.65-32.683-18.737-52.75-27.03c1.506 22.59 3.555 44.877 5.124 65.967v.219c.607 11.402-5.49 21.585-14.344 27.938s-20.268 10.08-33.437 12.406c-26.337 4.654-60.026 3.398-93.344-2.188c-33.317-5.585-66.085-15.466-90.28-29.312c-12.097-6.923-22.145-14.85-28.875-24.47c-6.73-9.617-9.76-21.554-6.594-33.374l.095-.375l.125-.374c7.637-21.206 16.308-42.79 26.094-64.094a634 634 0 0 0-6.133-.068zm6.634 46.662A839 839 0 0 0 153.031 309c-1.595 6.246-.4 11.407 3.907 17.563c4.374 6.25 12.28 12.923 22.844 18.968c21.128 12.09 52.4 21.78 84.095 27.095c31.694 5.314 64.016 6.28 87 2.22c11.492-2.032 20.53-5.42 25.78-9.19c5.25-3.766 6.864-6.726 6.595-11.78c-.517-6.93-1.088-14.027-1.688-21.25c-7.448 4.03-16.47 6.367-26.718 7.813c-22.732 3.206-51.79 1.665-81.03-3.532c-29.242-5.196-58.5-14.055-81.22-26.5c-11.36-6.222-21.122-13.34-28.375-21.812a59 59 0 0 1-2.376-2.938z\"/>","helm":"<path fill=\"currentColor\" d=\"M258.094 18.5c-74.34 0-138.073 62.498-156.188 148.438c52.758-7.697 102.23-22.044 153.938-45.094l4.125-1.813l3.967 2.064c49.424 25.667 97.648 41.026 150.657 46.406c-17.66-86.744-81.71-150-156.5-150zm1.28 122.156c-57.41 25.148-112.883 39.993-172.53 47c6.724 32.847 6.91 65.935-.5 98.938c89.29 41.602 231.648 43.154 340.594-.125c-10.762-32.516-11.727-65.66-1.188-98.408c-59.03-4.235-112.628-20.06-166.375-47.406zm-13.5 33.125h18.72v127.75h-18.72V173.78zm-58.78 11.19h18.687v101.655h-18.686V184.97zm115.72 0H321.5v101.655h-18.688V184.97zm-171.72 14.905h18.687v79.28h-18.686zm227.72 0H377.5v79.28h-18.688v-79.28zm38.748 116.75c-14.302 4.282-28.96 7.873-43.78 10.844l-19.22 64.06c26.114-17.337 48.002-43.31 63-74.905zm-277.53 2.875c13.95 28.257 33.448 51.85 56.562 68.53l-17.688-58.905c-13.397-2.61-26.387-5.826-38.875-9.625zm213.156 11.656c-51.63 8.175-104.745 8.588-153.72 1.438l20.845 69.5c18 8.52 37.49 13.187 57.78 13.187c18.588 0 36.507-3.92 53.22-11.124zm-195.5 47.156c-19.436 21.562-36.416 44.367-48.594 72.157c70.233-8.736 133.743 14.684 168.03 50.75c39.684-35.607 103.71-55.685 170.876-44.25c-15.08-29.372-33.32-51.982-53.938-74c-31.187 31.75-71.53 51-115.968 51c-46.568 0-88.65-21.142-120.406-55.658z\"/>","crown":"<path fill=\"currentColor\" d=\"m408.256 119.46l-37.7 52.165l19.57 44.426l34.8-37.214l-16.67-59.375zm86.074 12.513L384.44 249.498L334.01 135.02l-75.162 132.947l-86.948-131.78l-33.334 114.122L17.922 132.83l39.3 127.6c1.945-.348 3.94-.54 5.98-.54c18.812 0 34.26 15.452 34.26 34.262c0 13.823-8.346 25.822-20.235 31.22l5.337 17.33c12.425 25.466 71.863 45.152 176.582 47.206c110.805 2.174 178.12-17.54 189.854-47.207h-.002l4.357-20.26c-16.836-2.114-30.02-16.612-30.02-33.986c0-18.81 15.45-34.262 34.263-34.262c3.513 0 6.91.54 10.11 1.54l26.622-123.762zm-391.77 2.04l1.22 56.337l25.56 24.89l9.592-32.842l-36.37-48.386zm150.585 2.91l-24.483 51.36l28.955 43.885l24.922-44.08l-29.395-51.166zm204.453 135.962c-8.712 0-15.575 6.862-15.575 15.572s6.863 15.574 15.575 15.574s15.572-6.863 15.572-15.573s-6.86-15.572-15.572-15.572zM63.2 278.58c-8.71 0-15.573 6.864-15.573 15.574s6.862 15.573 15.574 15.573s15.573-6.862 15.573-15.573s-6.86-15.574-15.572-15.574zm130.33 17.842c18.812 0 34.26 15.45 34.26 34.262c0 18.81-15.448 34.26-34.26 34.26c-18.813 0-34.262-15.45-34.262-34.26s15.45-34.262 34.26-34.262zm131.234 0c18.812 0 34.26 15.45 34.26 34.262c0 18.81-15.448 34.26-34.26 34.26c-18.813 0-34.262-15.45-34.262-34.26s15.45-34.262 34.262-34.262m-131.235 18.69c-8.713 0-15.573 6.86-15.573 15.572c0 8.71 6.86 15.574 15.572 15.574c8.71 0 15.572-6.864 15.572-15.574s-6.86-15.573-15.573-15.573zm131.234 0c-8.712 0-15.573 6.86-15.573 15.572c0 8.71 6.862 15.574 15.574 15.574s15.574-6.864 15.574-15.574s-6.862-15.573-15.574-15.573z\"/>","tunic":"<path fill=\"currentColor\" d=\"M255.563 19.313c-8.59.207-18.054 4.34-28.22 12.906L153.75 137.874l77.625 36.75l-35.25-31.906c49.398-102.846 72.005-100.992 117.78 0l-34.842 31.56l77.343-36.405l-73.78-105.906c-9.694-9.432-18.4-12.867-27.063-12.657zm82.593 147.812L258.75 204.5l-4 1.875l-3.97-1.875l-76.56-36.25L69.343 291.094l18.75 14.125l66.03 15.06l28.94-118.217l17.217 8.156l-69.53 283.905h92.906l15.594-265.47l15.594 7.376l17.75-8.374l15.656 266.47h92.906l-69.75-284.72l17.25-8.125l29.22 119.25l71.687-16.405L444 291.095zM103.094 327.813a30.6 30.6 0 0 0-1.97 10.812c0 16.984 13.767 30.75 30.75 30.75a30.8 30.8 0 0 0 10.69-1.906l7.092-29.033l-46.562-10.625zm306.812 0l-47.562 10.875l6.906 28.28a30.6 30.6 0 0 0 11.875 2.407c16.984 0 30.75-13.766 30.75-30.75c0-3.81-.706-7.448-1.97-10.813z\"/>","leather":"<path fill=\"currentColor\" d=\"m339.8 33.47l14 2.81c-1.2 3.02-2.5 6.32-4 9.75c-5.8 13.63-14.2 29.31-20 35.12c-4.9 4.85-19.8 9.57-33.1 11.48c-11.2 1.8-22.4 3.9-33.7 3.9v15.97h-14V96.53c-12 .1-24.2-2.6-33.7-3.9c-13.3-1.9-28.2-6.62-33.1-11.45c-5.8-5.81-14.2-21.49-20-35.11c-1.5-3.44-2.8-6.75-4-9.79l14-2.81c8.4 11.37 38 47.06 83.8 47.06s75.4-35.69 83.8-47.06m31.9 6.38l31.9 6.38l-29.7 74.37l32.7 49l-9.5 66.1c-1.8 1.4-3.8 2.8-6 4.3c-11.3 7.5-26.1 14.5-39.1 14.5c-4.3 0-12-3.5-20.2-10.4c-8.3-6.9-17-16.5-24.8-26.2c-14.2-17.9-24.3-34.2-26-37v-18.4h11v-18h-11v-14h11v-18s38.9-7.7 50.4-18.57c10.2-10.11 17.8-26.43 24-40.82c2-4.79 3.8-9.3 5.3-13.26m-231.4 0c1.5 3.96 3.3 8.48 5.3 13.29c6.2 14.39 13.8 30.71 24 40.79C185 107.1 220 112.5 220 112.5v18h11v14h-11v18h11v18.4c-1.7 2.8-11.8 19.1-26 37c-7.8 9.7-16.5 19.3-24.8 26.2c-8.2 6.9-15.9 10.4-20.2 10.4c-13 0-27.8-7-39.1-14.5c-2.2-1.5-4.2-2.9-6-4.3l-9.5-66.1l32.7-49l-29.7-74.38zM263 130.5v14h-14v-14zm0 32V186l1.3 2.1s12.2 20.4 28.7 41c8.2 10.3 17.5 20.7 27.2 28.8c9.8 8.1 20.1 14.6 31.8 14.6c15.6 0 30-6.1 41.7-13l-2.1 15l-54.2 40.7l-81.4-97.8l-81.4 97.8l-54.2-40.7l-2.1-15c11.7 6.9 26.1 13 41.7 13c11.7 0 22-6.5 31.8-14.6c9.7-8.1 19-18.5 27.2-28.8c16.5-20.6 28.7-41 28.7-41l1.3-2.1v-23.5zm-7 83.1l78.6 94.2l33.1-24.8l-7.4 37c-13.1 3.1-64.2 14.5-104.3 14.5s-91.2-11.4-104.3-14.5l-7.4-37l33.1 24.8zm90.3 128l8.7 34.9c-5.9 2-12.5 4.2-19.6 6.4c-4.2 1.3-8.6 2.6-13 3.8l-6.6-39.6c11.3-1.8 21.8-3.8 30.5-5.5m-180.6 0c8.7 1.7 19.2 3.7 30.5 5.5l-6.6 39.6c-4.4-1.2-8.8-2.5-13-3.8c-7.1-2.2-13.7-4.4-19.6-6.4zm132.2 8l6.9 41.7c-13.9 3.3-27.8 5.9-39.8 6.8v-45.8c10.8-.3 22-1.4 32.9-2.7m-83.8 0c10.9 1.3 22.1 2.4 32.9 2.7v45.8c-12-.9-25.9-3.5-39.8-6.8zm163.6 37.9l11.2 44.7s-56.2 20.2-85.6 24.3c-31.2 4.3-63.4 4.3-94.6 0c-29.4-4.1-85.6-24.3-85.6-24.3l11.2-44.7c8.1 3.1 20.1 7.4 37.1 12.6c26.3 8.1 58.6 16.4 84.6 16.4s58.3-8.3 84.6-16.4c17-5.2 29-9.5 37.1-12.6\"/>","robe":"<path fill=\"currentColor\" d=\"M255.563 19.313c-8.59.207-18.054 4.34-28.22 12.906L153.75 137.874l77.625 36.75l-35.25-31.906c49.398-102.846 72.005-100.992 117.78 0l-34.842 31.56l77.343-36.405l-73.78-105.906c-9.694-9.432-18.4-12.867-27.063-12.657zm82.593 147.812L258.75 204.5l-4 1.875l-3.97-1.875l-76.56-36.25L69.343 291.094l18.75 14.125l66.03 15.06l28.94-118.217l17.217 8.156l-69.53 283.905h92.906l15.594-265.47l15.594 7.376l17.75-8.374l15.656 266.47h92.906l-69.75-284.72l17.25-8.125l29.22 119.25l71.687-16.405L444 291.095zM103.094 327.813a30.6 30.6 0 0 0-1.97 10.812c0 16.984 13.767 30.75 30.75 30.75a30.8 30.8 0 0 0 10.69-1.906l7.092-29.033l-46.562-10.625zm306.812 0l-47.562 10.875l6.906 28.28a30.6 30.6 0 0 0 11.875 2.407c16.984 0 30.75-13.766 30.75-30.75c0-3.81-.706-7.448-1.97-10.813z\"/>","plate":"<path fill=\"currentColor\" d=\"M324.344 67.25c-44.475 19.314-91.03 25.953-136.656 1.938v39.53c45.86 22.493 90.487 21.026 136.656-.28zM133.72 74.22c-6.81.035-13.448.378-19.876 1c-3.125 24.06 6.117 52.095 24.625 73.78a161 161 0 0 0 19.53-15.72c-6.15-19.57-10.293-38.917-11.625-58.718c-2.14-.095-4.324-.27-6.438-.312c-2.082-.04-4.165-.042-6.218-.03zm245.343 0a249 249 0 0 0-6.22.03c-2.107.042-4.27.218-6.406.313c-1.33 19.8-5.475 39.148-11.625 58.718a161 161 0 0 0 19.532 15.72c18.507-21.685 27.75-49.72 24.625-73.78a218 218 0 0 0-19.908-1zM94.75 78.062c-13.698 2.862-26.024 7.367-36.406 13.593c-.193 29.268 13.016 59.952 33.156 77.22l-1.22 1.405c11.587-2.66 22.214-6.694 31.876-11.624c-19.18-23.47-29.492-52.762-27.406-80.594m323.313 0c2.086 27.83-8.227 57.123-27.407 80.593c9.663 4.93 20.29 8.964 31.875 11.625l-1.217-1.405c20.146-17.273 33.33-47.973 33.125-77.25c-10.376-6.215-22.686-10.704-36.375-13.563zm-377.657 28c-13.318 14.436-20.88 34.407-20.53 62.406c17.887 4.688 34.462 6.026 49.686 4.936c-16.07-18.11-26.396-42.29-29.156-67.344zm432 0c-2.76 25.052-13.084 49.234-29.156 67.343c15.225 1.09 31.8-.248 49.688-4.937c.35-28-7.214-47.97-20.532-62.407zm-133.72 16.406l-.873.436c-24.024 11.837-48.424 18.767-72.907 20.28v214.095c73.59-26.01 122.813-81.045 122.813-144.25c0-13.11-2.14-25.886-6.158-38.155c-17.663-9.017-32.466-20.5-44-32.063l-4.093-4.093l1.842-5.47a340 340 0 0 0 3.375-10.78zm-164.436.436a338 338 0 0 0 3.25 10.344l1.813 5.47l-4.063 4.093c-12.424 12.456-28.62 24.84-48.125 34.125c-3.644 11.637-5.563 23.723-5.563 36.093c0 63.404 50.45 118.71 124.657 144.595V143.28c-24.095-1.254-48.185-7.88-71.97-20.374zM157 326.72a202 202 0 0 0-16.5 15c22.033 17.485 50.57 35.567 79.5 43.374a153 153 0 0 1 16.78-16.313zm197.906 0l-79.78 42.06a153.4 153.4 0 0 1 17.218 16.814c29.006-7.38 57.734-25.302 80.062-42.844c-5.387-5.534-11.177-10.898-17.5-16.03m-226.97 28.905c-6.25 7.537-11.945 15.36-17.25 23.375c23.228 18.444 53.698 37.554 84.25 44.594c3.68-7.79 7.9-15.355 12.783-22.594c-30.46-9.71-58.2-28.08-79.782-45.375zm256.97 1.094c-21.83 17.33-49.757 35.53-80.312 44.874c4.804 7.193 8.967 14.706 12.594 22.437c30.588-6.498 61.223-25.386 84.78-43.874c-5.26-8.024-10.874-15.883-17.062-23.437M100.72 394.936c-5.853 9.823-11.394 19.87-16.97 30.032c28.236 27.185 59.256 42.295 95.28 45.78c2.33-10.074 5.165-19.994 8.657-29.656c-33.072-8.298-63.446-27.63-86.968-46.156zm311.186 1.22c-23.8 18.54-54.345 37.583-87.5 45.406c3.415 9.513 6.18 19.277 8.47 29.187c36.024-3.485 67.044-18.595 95.28-45.78c-5.346-9.746-10.664-19.378-16.25-28.814z\"/>","buckler":"<path fill=\"currentColor\" d=\"M261.563 64.28A191.76 191.76 0 0 0 64.25 256a191.758 191.758 0 1 0 383.5 0A191.76 191.76 0 0 0 261.562 64.28zm-4.625 9.126l8.937 5.156v10.313l-8.938 5.156l-8.906-5.155V78.562zm3.53 29.25A153.407 153.407 0 0 1 409.407 256a153.407 153.407 0 0 1-306.812 0A153.407 153.407 0 0 1 260.47 102.656zm-11.53 20.03a133.6 133.6 0 0 0-65.157 20.908V368.22a133.6 133.6 0 0 0 65.157 21.092V122.688zm17.687.314v266.125a133.6 133.6 0 0 0 63.438-22.03V145a133.6 133.6 0 0 0-63.438-22m-100.5 34.344A133.6 133.6 0 0 0 122.405 256a133.6 133.6 0 0 0 43.72 98.78V157.345zm-60.72 1.625l8.907 5.155v10.28l-8.906 5.157l-8.937-5.156v-10.28l8.936-5.157zm300.5 0l8.94 5.155v10.28l-8.94 5.157l-8.905-5.156v-10.28l8.906-5.157zm-58.155.093V353.03A133.6 133.6 0 0 0 389.594 256a133.6 133.6 0 0 0-41.844-96.938m57.813 173.125l8.937 5.156v10.312l-8.938 5.156l-8.906-5.156v-10.312zm-299.813.718l8.938 5.156v10.313l-8.938 5.156l-8.938-5.155v-10.313l8.938-5.156zm149.906 85.188l8.938 5.156v10.313l-8.938 5.156l-8.906-5.158v-10.31z\"/>","kite":"<path fill=\"currentColor\" d=\"M48.906 19.656v10.782c0 103.173 10.53 206.07 41.313 289.53c30.78 83.463 82.763 148.094 164.53 170.563l2.188.626l2.25-.5c89.686-19.12 142.322-84.028 171.187-168.344S465.78 133.657 465.78 30.438v-10.78l-10.655 1.53C323.26 39.954 191.452 40 59.595 21.188l-10.69-1.53zM67.75 41.03c63.242 8.536 126.495 12.792 189.75 12.782v184.532h174.78c-4.905 27.572-11.31 53.747-19.592 77.937c-27.348 79.884-73.757 137.33-155.157 155.564c-.008-.003-.02.003-.03 0v-233.5H86.53c-12.87-60.99-18.277-128.81-18.78-197.313z\"/>","tome":"<path fill=\"currentColor\" d=\"M319.61 20.654c13.145 33.114 13.144 33.115-5.46 63.5c33.114-13.145 33.116-13.146 63.5 5.457c-13.145-33.114-13.146-33.113 5.457-63.498c-33.114 13.146-33.113 13.145-63.498-5.459zM113.024 38.021c-11.808 21.04-11.808 21.04-35.724 24.217c21.04 11.809 21.04 11.808 24.217 35.725c11.808-21.04 11.808-21.04 35.724-24.217c-21.04-11.808-21.04-11.808-24.217-35.725m76.55 56.184c-.952 50.588-.95 50.588-41.991 80.18c50.587.95 50.588.95 80.18 41.99c.95-50.588.95-50.588 41.99-80.18c-50.588-.95-50.588-.95-80.18-41.99zm191.177 55.885c-.046 24.127-.048 24.125-19.377 38.564c24.127.047 24.127.046 38.566 19.375c.047-24.126.046-24.125 19.375-38.564c-24.126-.047-24.125-.046-38.564-19.375m-184.086 83.88a96 96 0 0 0-3.492.134c-18.591 1.064-41.868 8.416-77.445 22.556L76.012 433.582c78.487-20.734 132.97-21.909 170.99-4.615V247.71c-18.076-8.813-31.79-13.399-46.707-13.737a91 91 0 0 0-3.629-.002zm122.686 11.42a209 209 0 0 0-8.514.098c-12.81.417-27.638 2.215-45.84 4.522v177.135c43.565-7.825 106.85-4.2 171.244 7.566l-39.78-177.197c-35.904-8.37-56.589-11.91-77.11-12.123zm2.289 16.95c18.889.204 36.852 2.768 53.707 5.02l4.437 16.523c-23.78-3.75-65.966-4.906-92.467-.98l-.636-17.805c11.959-2.154 23.625-2.88 34.959-2.758m-250.483 4.658L60.54 313.002h24.094l10.326-46.004H71.158zm345.881 0l39.742 177.031l2.239 9.973l22.591-.152l-40.855-186.852zm-78.857 57.82c16.993.026 33.67.791 49.146 2.223l3.524 17.174c-32.645-3.08-72.58-2.889-102.995 0l-.709-17.174c16.733-1.533 34.04-2.248 51.034-2.223m-281.793 6.18l-6.924 30.004h24.394l6.735-30.004H56.389zm274.418 27.244c4.656.021 9.487.085 14.716.203l2.555 17.498c-19.97-.471-47.115.56-59.728 1.05l-.7-17.985c16.803-.493 29.189-.828 43.157-.766m41.476.447c8.268.042 16.697.334 24.121.069l2.58 17.74c-8.653-.312-24.87-.83-32.064-.502l-2.807-17.234a257 257 0 0 1 8.17-.073m-326.97 20.309l-17.985 77.928l25.035-.17l17.455-77.758H45.313zm303.164 11.848c19.608-.01 38.66.774 56.449 2.572l2.996 20.787c-34.305-4.244-85.755-7.697-119.1-3.244l-.14-17.922c20.02-1.379 40.186-2.183 59.795-2.193m-166.606 44.05c-30.112.09-67.916 6.25-115.408 19.76l-7.22 2.053l187.759-1.27v-6.347c-16.236-9.206-37.42-14.278-65.13-14.196zm134.41 6.174c-19.63.067-37.112 1.439-51.283 4.182v10.064l177.594-1.203c-44.322-8.634-89.137-13.17-126.31-13.043zM26 475v18h460v-18z\"/>","cape":"<path fill=\"currentColor\" d=\"M257.1 18.46c-17 19.58-32.7 35.31-55.1 42.98c41.5 68.46 139.9 119.76 241.2 62.36c18-14.1 26.7-31.45 34.9-47.34c-98.9-5.45-164.8-19.81-221-58M225 111.1c-18.9 38.3-41 72.2-65.1 100.2c-40.8 47.5-87.03 78.7-132.67 85.3c6.47 19.8 10.43 59.2 25.84 72.6c45.63 18.5 132.83-9.1 164.63-38.7c16.1-16.4 24-36.6 34.2-60.9c-2 35.2-13.3 56.6-27.7 72.4c-18.5 18.2-36.6 30.8-59 37.8c11.9 22.3 16.8 49.7 27.7 67.8c4.4 6.7 8 9.5 14.6 9.4c42-10.9 74.4-45.9 110.9-60.5c55.3-29.3 65.3-74 67-85.5c-1.1 28.7-12.7 67.5-31.7 83.6c33.8 12.4 47.5 67.3 52.3 90.2c15.2-14 33.2-35.4 48.1-60.1C473 393.5 487 357.2 487 324.2c-.3-38.8-17-76.4-26.5-118.2c-5-21.7-7.7-44.7-4.6-69.3c-131.7 55.7-190.9 9.4-230.9-25.6\"/>","amulet":"<path fill=\"currentColor\" d=\"M26.537 18.69c-5.14 13.737 1.93 32.374 21.42 32.374c1.11 0 2.175-.07 3.205-.185c-14.21 12.198-9.28 41.503 15.158 41.503c3.21 0 6.075-.513 8.612-1.418c-7.113 13.846-.416 34.93 20.31 34.93c5.08 0 9.312-1.273 12.71-3.39c-5.43 13.773 1.582 32.77 21.26 32.77c3.985 0 7.446-.785 10.395-2.142c-2.018 11.57 3.74 24.662 17.375 27.35l-55.47 76.296l169.78 233.525L441.067 256.78L364.97 152.11c13.87-2.34 19.88-15.235 18.147-26.84c1.81.403 3.756.625 5.852.625c20.725 0 27.42-21.084 20.307-34.93c2.537.905 5.403 1.418 8.612 1.418c24.436 0 29.365-29.305 15.157-41.504c1.03.115 2.095.184 3.205.184c19.49 0 26.56-18.637 21.42-32.375h-42.84c-3.445 9.207-1.397 20.607 6.19 27.13a28 28 0 0 0-3.133-.175c-20.563 0-27.425 21.08-20.367 34.925c-2.524-.904-5.373-1.414-8.554-1.414c-17 0-24.62 14.408-22.767 27.225a26.6 26.6 0 0 0-5.832-.628c-10.137 0-16.94 5.126-20.39 11.982L298.366 60.5L271.29 23.256l-7.558 10.394l-81.398 111.96c-3.543-6.543-10.237-11.366-20.068-11.366c-3.973 0-7.43.792-10.38 2.162c2.21-12.973-5.388-27.87-22.673-27.87c-5.053 0-9.275 1.28-12.67 3.405c5.38-13.772-1.77-32.784-21.3-32.784c-3.184 0-6.034.51-8.56 1.416c7.06-13.846.2-34.927-20.363-34.927a28 28 0 0 0-3.134.175c7.588-6.523 9.636-17.923 6.19-27.13zm271.83 73.59l38.38 52.788L326 185.18a45.3 45.3 0 0 0-8.377-.795c-3.85 0-7.593.504-11.203 1.422l-20.498-76.41zm-26.578 36.558l17.48 65.16c-4.572 3.337-8.695 7.403-12.225 12.022c-3.006 3.932-5.625 8.27-7.824 12.927l-44.646-25.168l47.215-64.942zm79.095 35.68l32.416 44.587l-17.308 9.772c-2.192-4.632-4.8-8.947-7.79-12.86c-4.17-5.453-9.16-10.144-14.75-13.76l7.433-27.74zm-33.262 38.554c9.644 0 18.64 5.02 25.73 14.297c7.092 9.277 11.81 22.688 11.81 37.696c0 15.01-4.72 28.42-11.81 37.7c-7.094 9.278-16.086 14.296-25.73 14.296s-18.638-5.018-25.73-14.296c-7.092-9.28-11.813-22.69-11.813-37.7c0-15.007 4.72-28.42 11.813-37.697c7.092-9.28 16.086-14.298 25.73-14.298zm-104.11 5.924l49.716 28.03a88.8 88.8 0 0 0-1.84 18.04c0 7.44.913 14.623 2.606 21.395L213.72 304.85l-34.947-48.07l34.74-47.782zm180.85 15.324l23.598 32.46l-23.73 32.642l-22.982-12.955c1.694-6.774 2.606-13.958 2.606-21.4c0-6.252-.647-12.32-1.854-18.12zm-123.666 69.82c1.87 3.546 3.988 6.888 6.348 9.975c3.883 5.08 8.48 9.495 13.607 13l-18.314 68.36l-47.555-65.41l45.914-25.924zm93.85.003l18.62 10.498l-32.774 45.08l-8.313-30.988c6.148-3.716 11.614-8.72 16.12-14.617a71 71 0 0 0 6.347-9.972zm-56.576 30.55c3.13.682 6.352 1.06 9.653 1.06c2.323 0 4.604-.2 6.846-.542l11.79 43.948l-37.893 52.12l-11.89-16.356z\"/>","ring":"<path fill=\"currentColor\" d=\"m191.02 25.346l-22.9 34.35h30.714l22.9-34.35zm52.347 0l-22.898 34.35h71.06l-22.897-34.35zm46.9 0l22.9 34.35h30.714l-22.9-34.35zm-117.234 52.35l50.115 50.115l-25.058-50.115zm45.182 0L256 153.265l37.785-75.57h-75.57zm95.695 0l-25.058 50.115l50.115-50.115zm-134.435 31.898C109.163 139.5 59.693 209.29 59.693 290.348c0 108.185 88.122 196.306 196.307 196.306s196.307-88.12 196.307-196.306c0-81.057-49.47-150.848-119.782-180.754l-30.517 30.517c64.397 19.592 111.037 79.292 111.037 150.238c0 86.966-70.08 157.045-157.045 157.045c-86.966 0-157.045-70.08-157.045-157.045c0-70.946 46.64-130.646 111.037-150.237l-30.517-30.516z\"/>","charm":"<path fill=\"currentColor\" d=\"M50.826 18C63.09 37.645 78.948 61.515 97.252 85.465c8.806 11.522 18.178 23.057 27.992 34.156a27.1 27.1 0 0 1 5.83-7.068a27.1 27.1 0 0 1 7.824-4.688c-9.537-10.77-18.713-22.036-27.345-33.33C96.514 54.86 83.159 35.21 72.133 18zm389.041 0c-11.026 17.21-24.381 36.859-39.42 56.535c-8.631 11.294-17.806 22.559-27.343 33.328a27.1 27.1 0 0 1 7.824 4.688a27.1 27.1 0 0 1 5.83 7.068c9.813-11.098 19.184-22.633 27.99-34.154c18.304-23.95 34.163-47.82 46.426-67.465zm-78.385 105.752a19 19 0 0 0-3.462.459c-4.923 1.087-10.623 4.336-15.194 9.654s-6.93 11.445-7.265 16.475c-.336 5.03 1.081 8.54 3.648 10.746s6.247 3.079 11.17 1.992s10.626-4.338 15.197-9.656s6.929-11.443 7.264-16.473s-1.08-8.541-3.647-10.748c-1.925-1.655-4.477-2.559-7.71-2.45zm-210.964.002c-3.233-.11-5.784.794-7.71 2.45c-2.566 2.206-3.983 5.715-3.648 10.745s2.695 11.155 7.266 16.473s10.27 8.57 15.193 9.656s8.607.216 11.174-1.99s3.98-5.718 3.645-10.748c-.336-5.03-2.691-11.155-7.262-16.473s-10.275-8.57-15.197-9.656a19 19 0 0 0-3.461-.457m43.199 35.035c-1.272 5.96-4.184 11.532-8.965 15.738c12.015 8.42 24.372 15.304 36.965 19.95l-4.297-21.487c-7.848-3.8-15.778-8.584-23.703-14.2zm124.568 0c-7.925 5.617-15.857 10.402-23.705 14.201l-4.297 21.487c12.593-4.646 24.95-11.53 36.965-19.95c-4.781-4.206-7.69-9.778-8.963-15.738M234.98 169l12.4 62h17.242l12.4-62zm-8.141 51.082c-2.807 3.896-5.507 8.361-8.043 13.434C208.032 255.04 201 285.87 201 320s7.032 64.959 17.795 86.484C229.558 428.01 243.19 439 256 439s26.442-10.99 37.205-32.516C303.968 384.96 311 354.13 311 320s-7.032-64.959-17.795-86.484c-2.536-5.073-5.236-9.538-8.043-13.434L279.38 249h-46.76zm-43.127 8.217a87 87 0 0 0-4.041.058c-28.134 1.064-52.15 15.419-73.293 35.168c-19.685 18.388-35.63 41.18-48.29 61.676c21.541-12.732 46.572-26.079 70.741-35.183c18.61-7.01 36.408-11.642 52.168-10.774c1.722.095 3.422.274 5.102.518c2.933-18.506 7.86-35.372 14.42-49.733c-5.759-1.105-11.364-1.682-16.807-1.73m144.578 0c-5.443.048-11.048.625-16.807 1.73c6.56 14.36 11.487 31.227 14.42 49.733c1.68-.244 3.38-.423 5.102-.518c15.76-.868 33.558 3.763 52.168 10.774c24.17 9.104 49.2 22.451 70.74 35.183c-12.66-20.495-28.604-43.288-48.289-61.676c-21.143-19.75-45.159-34.104-73.293-35.168a87 87 0 0 0-4.04-.058zM235.916 263h40.168L295 284.62v69.962l-39 62.398l-39-62.398V284.62zm8.168 18L235 291.38v58.038l21 33.6l21-33.6v-58.037L267.916 281zm-61.055 41.436c-35.701 3.372-54.91 22.392-68.078 47.367c-9.357 17.748-14.703 38.448-18.797 58.22c14.458-18.095 29.949-35.572 45.639-48.222c12.3-9.918 24.722-17.233 37.904-18.688a34.3 34.3 0 0 1 6.535-.076c-1.98-12.225-3.083-25.174-3.203-38.601m145.942 0c-.12 13.427-1.222 26.376-3.203 38.601a34.3 34.3 0 0 1 6.535.076c13.182 1.455 25.603 8.77 37.904 18.688c15.69 12.65 31.181 30.127 45.639 48.222c-4.094-19.772-9.44-40.472-18.797-58.22c-13.168-24.975-32.377-43.995-68.078-47.367m-92.84 129.7L256 491.874l19.87-39.736C269.69 455.27 263.05 457 256 457s-13.69-1.729-19.87-4.863z\"/>","bow":"<path fill=\"currentColor\" d=\"m77.85 11.848l9.535 70.648l-69.418-11.174l41.508 56.07l-11.127 322.715c-11.712 13.235-20.716 28.85-25.823 47.914c74.198-55.834 152.88-71.602 223.606-101.383l-35.913-35.914c-53.122 25.232-105.774 42.49-142.547 71.347l9.674-280.54l8.06 10.888l2.2 4.47h71.304L358.723 394.03c15.618-13.627 29.605-28.41 42.66-44.645l-229.877-193.78V84.226l-11.86-9.165l273.594-10.66c-29.99 36.36-46.84 89.07-71.39 142.416l36.558 36.56c29.22-70.24 45.014-148.09 100.262-221.507c-18.54 4.97-33.69 13.015-46.604 23.603l-.02-.506l-315.437 12.29zm24.613 42.638l50.355 38.916v54.795H99.236l-.607-.146l-38.357-50.988l49 7.89l-6.81-50.466zm248.103 167.48a369 369 0 0 1-26.586 37.727l30.727 25.903c11.16-8.75 22.568-17.176 34.06-25.432l-38.2-38.2zm100.006 89.74C414.826 368.52 375.184 412.43 315.88 447.67c59.143 20.683 118.488 37.302 178.8 43.98c-8.706-60.66-23.977-120.562-44.108-179.94zm-184.08 5.774c-13.42 10.98-27.58 21.186-42.414 30.674l37.47 37.47c8.748-14.57 18.62-27.954 29.327-40.43z\"/>","castle":"<path fill=\"currentColor\" d=\"M254.25 15.344c-132.537 0-240.188 107.62-240.188 240.156c0 132.537 107.65 240.188 240.188 240.188S494.406 388.038 494.406 255.5S386.786 15.344 254.25 15.344m0 18.687c122.436 0 221.47 99.034 221.47 221.47c0 65.65-28.465 124.583-73.75 165.125V238.75l14-22.78h-7.595L364 101.5l-43.813 114.47h-8.156l14.595 22.78v33.875h-36.813v-88.188l14.625-22.78h-7.593l-44.406-114.47l-44.375 114.47h-7.594l14.03 22.78v123.22h-37.375v-18.094l14.594-22.782h-8.19l-43.78-114.467L95.344 266.78H87.75l14.03 22.783V416.25C59.25 375.9 32.75 318.83 32.75 255.5c0-122.436 99.064-221.47 221.5-221.47zm1.094 160.532h18.687v36.344h-18.686v-36.344zm110.156 87.97h18.688v36.312H365.5V282.53zm-246.656 22.03h18.687v36.344h-18.686v-36.344zm50.875 29.407h18.686v36.342H169.72V333.97zm170.81 30.5h18.69v36.342h-18.69z\"/>","dragon":"<path fill=\"currentColor\" d=\"M188.8 20.38c-5.3 26.85 4.6 55.74 34.1 86.52c11.2-7.29 31.6-10.94 50-8.16c-46-22.31-66.5-47.13-84.1-78.36M29.19 26.62C43.56 73.08 81.09 128.8 129.6 168.3C93.51 166 49.93 153.1 18.76 143c24.96 35.2 64.17 52.9 103.34 66.3C97.13 227 66.99 245 18.66 248c54.64 19.2 107.54 8.9 131.34.7c-17.9 34.9-100.72 66.2-122.31 77c53.26 4.2 121.71-11 167.01-32.9c10 24.6-1.6 53.2-10.1 77.8c-1.9 4.5-3.8 8.9-5.7 13.3c5.1-3.5 10.1-7 14.9-10.6c23.6-16.2 47.8-31.9 59.5-58.8c26.1 31.2 62.7 62.1 107 85.4c17.4 22.1 28.3 49 34.2 73.8c8.3-19.1 13.8-40.2 9.7-60.3c24.5-3.6 35.6-29.7 35.5-54.4c-12.6 6.2-15.1 6.3-31.2 8.2c0-10.1.6-12.5-3-28.7c-10.3 8.4-21 11.2-30.8 11.8c2.1-7.6 3-19.5 3.7-27.3c-13 7.1-19.2 9.7-30.1 10.8c-.4-10.9-.1-20-4.1-30.4c-29.6 19-48.6 1.5-68-21.3c19.8-17 96.4-21.8 95.1 7.1c14-7.3 18.8-11.2 23.6-15.9c9.1 8.5 13.4 20.9 15.1 31.4c9.3-9.4 10.3-10.5 17.1-23.8c5.7 10.1 8.8 17 10.7 30.6c8.5-6.2 15.4-13.1 19.8-21.4c7.5 15.5 8.3 16 12.4 33c17.8-13.1 21.8-31.2 22.8-47.6c2-33-.3-108.2-31-142.9c1.7 36.3-13.1 70-33.8 80.7c-12.6 4.9-96.5-74.6-137.6-93.3c-23.5-10.2-48.1 7.1-67.8 9.3C147 106.2 83.57 70.94 29.19 26.62M296.1 152.8c13.3 20.9 32.2 36.9 60.1 55c-19.4 2.9-65.8-6.7-77.7-24c-5.5-7.9 7.1-21.3 17.6-31M180.6 319.1c-14.4 6.2-29.2 10.9-43.8 14.3c-2.4 3.6-4.6 7.1-6.7 10.5c14.8 5.3 31.5 7 44.1 2.8c3.3-9.8 5.5-19.3 6.4-27.6m-68 19.1l-10.2 1.5c-31.81 36.6-61.9 103.2-48.24 151.9h36.13c-11.12-37.7-16.53-87.1 22.31-153.4m8.5 21.5c-5.9 11.4-10.4 22.1-13.8 32.1c12.9 6.7 29.1 8.9 44.8 8.2c4.6-10.5 9.8-21.8 14.6-33.3c-15.4 1.8-31.4-1.4-45.6-7m111.4 6.6c-12 10.5-25.2 20.3-38.9 29.6c7 34 33.4 63.4 73.9 95.7h83.3c-57.2-31.8-94.6-73.3-118.3-125.3m-130 43.2c-2.5 11.8-3.3 22.7-3 32.9c37.3 14.2 62.5 13.5 97.5 4.1c-7.2-10.3-13-21-16.9-32.3c-32.7 9.4-55.4 5.7-77.6-4.7m106.6 52.4c-38.1 10.9-68.8 13.2-107.5.3c1.8 10.4 4.5 20.1 7.5 29.4h130.1c-11.3-9.8-21.4-19.6-30.1-29.7\"/>","map":"<path fill=\"currentColor\" d=\"M227.4 34.7c-10.1 0-20.2.2-30.2.5l6.1 65.6l-61.1-62.5c-31.3 2.5-62.5 6.6-93.8 12.5l34.2 28.4l-48-.6c35.1 100.2 6.9 182.6-.3 292.1L130 476.5c10-1.3 19.9-2.4 29.6-3.3l21.5-42.2l18.6 28.8l41.5-33.5l.8 43c82.9-.2 157.7 9.1 235.7 7.9c-28.2-73-31.2-143.6-31.9-209.2l-33.3-19.1l32.7-33.9c-.4-21.3-1.3-42-3.6-61.9l-57.4.7l50.2-41.7c-3.8-15.5-9-30.4-16.1-44.7l-29.5-23.9C335 38 281.2 34.6 227.4 34.7m58.7 37c10.6 24.75 21.1 49.5 31.7 74.3c7.5-10.5 14.9-21 22.4-31.5c16 27.2 32 54.3 48 81.5l-16.2 9.5l-33.3-56.7l-42.5 59.4l-15.2-10.9l24-33.5l-21.9-51.5l-24.6 40.1l12 22.6l-16.5 8.8l-18.3-34.5l-24.8 58.2l-17.2-7.4l32.5-76.2l7.7-18c4.8 9.2 9.6 18.3 14.5 27.4c12.5-20.6 25.1-41.11 37.7-61.6M91.2 128c6.72 1.6 13.4 3.4 19.2 5.3c-2.1 5.9-4.1 11.8-6.2 17.6c-5.79-1.6-11.72-3.4-16.9-4.7c1.39-6 2.62-12.1 3.9-18.2m37.9 13.4c6.3 3.8 12 7.2 17 12.8L132.6 167c-4-3.7-8.6-7-12.8-9.4zm28.7 32.3c2.1 7.4 2.1 15.7 1.6 22.5l-18.5-2.4c.1-5.1.3-10-1-14.5zm-21.2 35.7l17.2 7.1c-3.3 6.6-5.1 12.7-8.6 17.8l-16.3-9c2.6-5.4 5.6-10.8 7.7-15.9m-16.5 34.1l17.7 6.1c-1.5 5.4-3 11.2-3.6 16.2l-18.6-2c1.3-7.5 2.1-14 4.5-20.3m207.8 17.4c8.5 1 14.6 3 21.7 7.1l-9.8 16c-4.1-2.8-9.4-3.8-13.5-4.5zm-21.2 1.5c1.1 6.1 2.5 12.2 3.9 18.3c-5.9 1.3-11.7 3.3-16.5 5.1l-6.8-17.4c6.7-2.4 13.5-4.7 19.4-6m-37.9 15.9l11 15.1c-5.6 4-11.8 7.8-16.8 10.6l-8.9-16.4c5.1-2.9 10.6-6.3 14.7-9.3M135.3 281c1.5 4.7 4.2 9.2 6.9 12.1l-13.8 12.6c-5.5-5.7-9.5-13.5-11.2-20.1zm230.3 3.3c3.5 6.4 6.8 12.7 8.7 19.1l-17.8 5.6c-2-5.4-4.3-10.8-6.8-14.8zm-127.4 10.9l6.9 17.3c-6.4 2.7-12.9 4.8-18.6 6.5l-5-18c5.9-1.6 11.3-3.8 16.7-5.8m-83.8 6.2c5.3 1.7 10.8 3.4 15.7 4.2c-1.2 6.1-2 12.3-2.8 18.5c-7-1-14.5-3.3-20.5-5.7zm50 3.5l2.8 18.5c-7.2 1.3-13.4 1.6-19.8 1.9l-.4-18.7c5.9-.2 11.6-.8 17.4-1.7m174.5 18c1 6.4 1.6 12.9 2.2 19.3l-18.7 1.5c-.4-6-.9-11.9-2-17.8zm-67.6 30.8c18.9 3.5 44.9 16.2 68.9 33.9c7.4-9.9 14.4-20.4 21.3-31.1l30.1 12.9c-4.7 12.3-15 25.6-28.6 37.2c17 16.2 30.9 34.5 37 53c-13.8-18.1-31.1-31.8-50.3-42.8c-23.4 15.8-52.7 25.9-79.6 20.4c22.9-4.4 40.6-16.6 55.8-32.6c-16.5-7.5-33.8-13.9-51.3-20.1z\"/>","flag":"<path fill=\"currentColor\" d=\"M247 26v163.2c-15 .8-28.5 3.3-39.4 7.4c-6.5 2.4-12.1 5.4-16.5 9.3c-4.5 4-8.1 9.5-8.1 16.1s3.6 12.1 8.1 16.1c4.4 3.9 10 6.9 16.5 9.3c13 4.9 29.8 7.6 48.4 7.6s35.4-2.7 48.4-7.6c6.5-2.4 12.1-5.4 16.5-9.3c4.5-4 8.1-9.5 8.1-16.1s-3.6-12.1-8.1-16.1c-4.4-3.9-10-6.9-16.5-9.3c-10.9-4.1-24.4-6.6-39.4-7.4V26zm38 .99v70.02L378.4 62zM247 207.3v29.4c-13.1-.7-24.8-3-33.1-6.2c-5.1-1.9-8.9-4.1-10.9-5.9s-2-2.5-2-2.6s0-.8 2-2.6s5.8-4 10.9-5.9c8.3-3.2 20-5.5 33.1-6.2m18 0c13.1.7 24.8 3 33.1 6.2c5.1 1.9 8.9 4.1 10.9 5.9s2 2.5 2 2.6s0 .8-2 2.6s-5.8 4-10.9 5.9c-8.3 3.2-20 5.5-33.1 6.2zm-9 70.7L96 358l128-16l-32 144h128l-32-144l128 16z\"/>","scroll":"<path fill=\"currentColor\" d=\"M103.432 17.844a87 87 0 0 0-3.348.08q-3.822.163-7.604.678c-20.167 2.747-39.158 13.667-52.324 33.67c-24.613 37.4 2.194 98.025 56.625 98.025c.536 0 1.058-.012 1.583-.022v.704h60.565c-10.758 31.994-30.298 66.596-52.448 101.43a283 283 0 0 0-6.29 10.406l34.878 35.733l-56.263 9.423c-32.728 85.966-27.42 182.074 48.277 182.074v-.002l9.31.066c23.83-.57 46.732-4.298 61.325-12.887c4.174-2.458 7.63-5.237 10.467-8.42h-32.446c-20.33 5.95-40.8-6.94-47.396-25.922c-8.956-25.77 7.52-52.36 31.867-60.452a55.6 55.6 0 0 1 17.565-2.834v-.406h178.33c-.57-44.403 16.35-90.125 49.184-126c23.955-26.176 42.03-60.624 51.3-94.846l-41.225-24.932l38.272-6.906l-43.37-25.807h-.005l.002-.002l.002.002l52.127-8.85c-5.232-39.134-28.84-68.113-77.37-68.113C341.14 32.26 222.11 35.29 149.34 28.496c-14.888-6.763-30.547-10.723-45.908-10.652m.464 18.703c13.137.043 27.407 3.804 41.247 10.63l.033-.07c4.667 4.735 8.542 9.737 11.68 14.985H82.92l10.574 14.78c10.608 14.83 19.803 31.99 21.09 42.024c.643 5.017-.11 7.167-1.814 8.836c-1.705 1.67-6.228 3.875-15.99 3.875c-40.587 0-56.878-44.952-41.012-69.06C66.238 46.64 79.582 39.22 95.002 37.12a64 64 0 0 1 8.894-.573M118.5 80.78h46.28c4.275 15.734 3.656 33.07-.544 51.51H131.52c1.9-5.027 2.268-10.574 1.6-15.77c-1.527-11.913-7.405-24.065-14.62-35.74m101.553 317.095c6.44 6.84 11.192 15.31 13.37 24.914c3.797 16.736 3.092 31.208-1.767 43.204c-4.526 11.175-12.576 19.79-22.29 26h237.19c14.448 0 24.887-5.678 32.2-14.318c7.312-8.64 11.2-20.514 10.705-32.352a47.7 47.7 0 0 0-2.407-13.18l-69.91-8.205l42.017-20.528c-8.32-3.442-18.64-5.537-31.375-5.537H220.053zm-42.668.506a37 37 0 0 0-3.457.153a34.8 34.8 0 0 0-7.824 1.63c-15.11 5.02-25.338 21.54-20.11 36.583c3.673 10.57 15.347 17.71 25.654 13.938l1.555-.57h43.354c.946-6.36.754-13.882-1.358-23.192c-3.71-16.358-20.543-28.483-37.815-28.54z\"/>","bag":"<path fill=\"currentColor\" d=\"M363.783 23.545c-9.782.057-16.583 3.047-20.744 10.22c-17.51 30.18-38.432 61.645-48.552 97.245c2.836.83 5.635 1.787 8.373 2.853c7.353 2.863 14.38 6.482 20.542 10.858c27.534-25.542 58.165-45.21 87.45-65.462c11.356-7.854 12.273-13.584 10.183-20.83s-9.868-16.365-20.525-23.176c-10.658-6.81-23.87-11.33-34.73-11.68q-1.02-.032-1.997-.027zm-68.998.746c-10.02-.182-17.792 6.393-23.924 20.24c-8.94 20.194-10.212 53.436-1.446 83.185c.156-.008.31-.023.467-.03c1.99-.087 3.99-.072 6 .03c9.436-34.822 27.966-64.72 44.013-91.528c-10.31-8.496-18.874-11.782-25.108-11.896zM197.5 82.5L187 97.97c14.82 10.04 29.056 19.725 39.813 31.374c3.916 4.24 7.37 8.722 10.31 13.607a38.1 38.1 0 0 1 13.69-10.792c.407-.188.82-.355 1.228-.53c-3.423-5.44-7.304-10.418-11.51-14.972C227.765 102.83 212.29 92.52 197.5 82.5m223.77 12.27c-29.255 20.228-58.575 39.152-84.348 62.78c.438.576.848 1.168 1.258 1.76c20.68-6.75 49.486-15.333 73.916-19.41c11.484-1.916 15.66-6.552 17.574-13.228s.447-16.71-5.316-26.983a63 63 0 0 0-3.083-4.92zm-223.938 47.87c-14.95.2-29.732 4.3-43.957 12.766l9.563 16.03c21.657-12.89 42.626-14.133 65.232-4.563q.782-8.387 3.728-15.21c.35-.806.73-1.586 1.123-2.354c-11.87-4.52-23.83-6.827-35.688-6.67zm75.8 3.934c-5.578-.083-10.597.742-14.427 2.526c-4.377 2.038-7.466 4.914-9.648 9.97c-.884 2.047-1.572 4.54-1.985 7.494c.456-.007.91-.03 1.365-.033c16.053-.084 32.587 2.77 49.313 9.19c7.714 2.96 15.062 7.453 22.047 13.184c3.217-2.445 4.99-4.72 5.773-6.535c1.21-2.798 1.095-5.184-.634-8.82c-3.46-7.275-15.207-16.955-28.856-22.27c-6.824-2.658-13.98-4.224-20.523-4.614q-1.228-.075-2.424-.092zm-24.757 38.457c-22.982.075-44.722 7.386-65 19.782c-32.445 19.835-60.565 53.124-80.344 90.032c-19.777 36.908-31.133 77.41-31.186 110.53c-.053 33.06 10.26 57.27 32.812 67.782c.043.02.082.043.125.063h.032c24.872 11.51 65.616 19.337 108.407 20.092c42.79.756 87.79-5.457 121.874-20.187c21.96-9.49 34.545-28.452 40.5-54.156c5.954-25.705 4.518-57.657-2.375-89.314c-6.894-31.657-19.2-63.06-34.095-87.875s-32.614-42.664-48.063-48.593c-14.664-5.627-28.898-8.2-42.687-8.156\"/>"};
+/* ---------- progress ---------- */
+const itemsOfW=w=>S.items.filter(i=>i.wg==w.id);
+function units(w){let t=0,d=0;for(const it of itemsOfW(w)){t+=it.dates.length;d+=it.dates.filter(k=>k in it.done).length}return{t,d}}
+function sumUnits(ws){let t=0,d=0;for(const w of ws){const u=units(w);t+=u.t;d+=u.d}return{t,d}}
+const wgsOfM=m=>S.wgoals.filter(w=>w.mg==m.id);
+const mUnits=m=>sumUnits(wgsOfM(m));
+const gUnits=g=>sumUnits(S.wgoals.filter(w=>mg(w.mg)?.goal==g.id));
+const actCount=(m,a)=>wgsOfM(m).flatMap(itemsOfW).filter(i=>i.action==a.id).reduce((n,i)=>n+Object.keys(i.done).length,0);
+const pct=u=>u.t?u.d/u.t:0;
+const barH=(u,color,big,lbl='done')=>`<div class="bar ${big?'big':''}" role="progressbar" aria-valuenow="${u.d}" aria-valuemax="${u.t}"><i style="width:${Math.min(1,pct(u))*100}%;${color?`background:${color}`:''}"></i></div><div class="pc"><span>${u.d} / ${u.t} ${lbl}</span><span>${Math.round(Math.min(1,pct(u))*100)}%</span></div>`;
+
+function migrate2(o){
+ if(!o||typeof o!='object')return blank();
+ const s=Object.assign(blank(),o);
+ s.hero=Object.assign(blankHero(),o.hero);s.hero.look=Object.assign(blankHero().look,o.hero?.look);s.hero.equip=Object.assign({},o.hero?.equip);s.hero.owned=o.hero?.owned||[];
+ s.reviews=Object.assign({week:{},month:{}},o.reviews);
+ if(o.v>=2)return s;
+ /* v1 → v2: goal-based plans become monthly and weekly goals */
+ s.v=2;s.mgoals=[];s.wgoals=[];const items=[],ws=o.weekStart||0,cw=dkey(wstart(new Date(),ws));
+ const mFor=(gid,mk)=>{let m=s.mgoals.find(x=>x.goal==gid&&x.month==mk);if(!m){const g=(o.goals||[]).find(x=>x.id==gid);m={id:uid(),month:mk,title:o.months?.[gid+'|'+mk]?.target||g?.title||'Monthly goal',note:'',goal:gid,stat:g?.stat||''};s.mgoals.push(m)}return m};
+ const wFor=(gid,wk)=>{let w=s.wgoals.find(x=>x._g==gid&&x.week==wk);if(!w){const m=mFor(gid,mkey(parse(wk))),g=(o.goals||[]).find(x=>x.id==gid);w={id:uid(),mg:m.id,week:wk,title:o.weeks?.[gid+'|'+wk]?.target||g?.title||'Weekly goal',note:'',_g:gid};s.wgoals.push(w)}return w};
+ for(const k of Object.keys(o.months||{})){const[g,mk]=k.split('|');mFor(g,mk)}
+ for(const[k,v]of Object.entries(o.weeks||{})){const[g,wk]=k.split('|'),w=wFor(g,wk);(v.actions||[]).forEach((a,i)=>items.push({id:a.id||uid(),wg:w.id,kind:'task',text:a.text,date:dkey(addDays(parse(wk),i%7)),xp:30,done:a.done||null,got:a.got||0}))}
+ for(const[k,v]of Object.entries(o.months||{})){const[g]=k.split('|');if(v.actions?.length){const w=wFor(g,cw);v.actions.forEach(a=>items.push({id:a.id||uid(),wg:w.id,kind:'task',text:a.text,date:today(),xp:60,done:a.done||null,got:a.got||0}))}}
+ for(const it of o.items||[]){const w=wFor(it.goal,cw);const n={...it,wg:w.id};delete n.goal;if(it.kind=='habit')n.chain=it.id;items.push(n)}
+ s.items=items;s.wgoals.forEach(w=>delete w._g);delete s.months;delete s.weeks;
+ return s;
+}
+
+
+/* v2 → v3: every plan hangs off a long-term goal; tasks and habits become items placed on dates */
+function migrate3(o){
+ if(!o||typeof o!='object')return blank();
+ let s=o;
+ if(!(o.v>=3)){
+  s=migrate2({...o,v:o.v||1});
+  const goals=(s.goals||[]).map(g=>({id:g.id,title:g.title,def:g.why||'',plan:g.how||'',deadline:g.deadline||'',stat:g.stat||'',start:(g.created||today()).slice(0,7),reqs:[]}));
+  const mgs=[];
+  for(const m of s.mgoals||[]){let gid=m.goal;if(!gid||!goals.find(g=>g.id==gid)){gid=uid();goals.push({id:gid,title:m.title,def:m.note||'',plan:'',deadline:'',stat:m.stat||'',start:m.month,reqs:[]})}mgs.push({id:m.id,goal:gid,month:m.month,title:m.title,plan:m.note||'',actions:[],bonus:m.bonus||0})}
+  const items=[];
+  for(const it of s.items||[]){const w=(s.wgoals||[]).find(x=>x.id==it.wg);if(!w)continue;
+   if(it.kind=='habit'){const dates=[],done={};for(const k of weekDates(w.week))if(it.days.includes(parse(k).getDay())){dates.push(k);const v=s.log?.[k]?.d?.[it.chain];if(v)done[k]=v}items.push({id:it.id,wg:it.wg,kind:'habit',text:it.text,dates,done,xp:it.xp,chain:it.chain||it.id,action:''})}
+   else items.push({id:it.id,wg:it.wg,kind:'task',text:it.text,dates:[it.date],done:it.done?{[it.date]:it.got||0}:{},xp:it.xp,chain:it.id,action:''})}
+  const log={};for(const[k,l]of Object.entries(s.log||{})){const n={...l};delete n.d;log[k]=n}
+  s={...s,v:3,goals,mgoals:mgs,wgoals:(s.wgoals||[]).map(w=>({id:w.id,mg:w.mg,week:w.week,title:w.title||'',plan:w.note||'',bonus:w.bonus||0})),items,log};
+ }
+ const r=Object.assign(blank(),s);
+ r.hero=Object.assign(blankHero(),s.hero);r.hero.look=Object.assign(blankHero().look,s.hero?.look);r.hero.equip=Object.assign({},s.hero?.equip);r.hero.owned=s.hero?.owned||[];
+ r.reviews=Object.assign({week:{},month:{}},s.reviews);
+ r.goals.forEach(g=>{g.reqs??=[]});r.mgoals.forEach(m=>{m.actions??=[]});
+ return r;
+}
+
+
+/* ---------- saving ---------- */
+function save(){
+ S.updated=Date.now();
+ try{localStorage.setItem('questlog-v1',JSON.stringify(S))}catch(e){}
+ if(!dbOK)return;
+ clearTimeout(saveT);saveT=setTimeout(push,700);
+}
+async function push(){
+ if(writing){again=true;return}
+ writing=true;
+ try{await doc.set({json:JSON.stringify(S),updated:S.updated})}catch(e){toast('Could not sync — saved on this device')}
+ writing=false;
+ if(again){again=false;push()}
+}
+/* v3 → v4: gear becomes real items with stats, companion egg, saga, combat state */
+const OLDGEAR={cap:['cap',0],band:['hood',0],wizard:['wizard',1],helm:['helm',1],crown:['crown',2],twig:['sword',0],steel:['sword',1],staff:['staff',1],flame:['sword',2],buckler:['buckler',0],kite:['kite',1],goldsh:['kite',2],'cape-red':['cape',0],'cape-sky':['cape',0],'cape-green':['cape',1],'cape-royal':['cape',2]};
+function migrate(o){
+ if(!o||typeof o!='object')return blank();
+ if(o.v>=4){
+  const r=Object.assign(blank(),o,{v:5});
+  r.hero=Object.assign(blankHero(),o.hero);r.hero.look=Object.assign(blankHero().look,o.hero?.look);r.hero.eq=Object.assign({},o.hero?.eq);
+  r.reviews=Object.assign({week:{},month:{}},o.reviews);r.comp=Object.assign(blank().comp,o.comp);r.shop=Object.assign({day:'',stock:[]},o.shop);
+  r.goals.forEach(g=>{g.reqs??=[]});r.mgoals.forEach(m=>{m.actions??=[]});r.wgoals.forEach(w=>{w.hits??={}});
+  fix5(r);return r;
+ }
+ const s=migrate3(o),r=Object.assign(blank(),s,{v:4});
+ const oh=s.hero||{};
+ r.hero=Object.assign(blankHero(),{name:oh.name,xp:oh.xp||0,coins:oh.coins||0,done:oh.done||0,best:oh.best||0});
+ r.hero.look=Object.assign(blankHero().look,oh.look);
+ r.inv=[];r.comp=blank().comp;
+ for(const id of oh.owned||[]){
+  if(OLDGEAR[id]){const[b,rr]=OLDGEAR[id],it=makeItem(b,rr,1,id);r.inv.push(it);if(oh.equip&&Object.values(oh.equip).includes(id))r.hero.eq[it.slot]=it.id}
+  else if(['slime','owl','dragon'].includes(id))r.comp.sp={slime:'swampy',owl:'muddy',dragon:'imp'}[id];
+  else r.hero.coins+=60;
+ }
+ r.wgoals.forEach(w=>{w.hits??={}});r.goals.forEach(g=>{g.rage=0});
+ fix5(r);return r;
+}
+/* v4 → v5: pixel sprites — map old companions and appearance */
+function fix5(r){
+ const sp={fox:'swampy',owl:'muddy',dragon:'imp'};if(sp[r.comp.sp])r.comp.sp=sp[r.comp.sp];
+ const lk=r.hero.look;lk.sex??=(lk.hair==1||lk.hair==3)?'f':'m';lk.dye??=0;if(!CLASSES[lk.cls])lk.cls='warrior';
+ r.wgoals.forEach(w=>{if(w.tier>5)w.tier=5});
+ r.tales=Object.assign({day:{},week:{},month:{}},r.tales);for(const[k,c]of Object.entries(r.saga||{}))if(!r.tales.week[k])r.tales.week[k]={title:c.title,text:c.text,date:c.date};
+}
+
+/* =========================================================
+   Art: pixel sprites from the atlas, gear icons, dungeon
+   scenes and the level-by-level journey map
+   ========================================================= */
+const DYES=[['Natural',0],['Ember',-35],['Gold',35],['Moss',90],['Sea',170],['Royal',230]];
+function spr(name,k=4,o={}){
+ const p=AT.s[name];if(!p)return '';const[x,y,w,h,n]=p,an=n>1&&o.anim!==false;
+ return `<i class="spr ${o.cls||''}" style="--x:${x};--y:${y};--w:${w};--h:${h};--n:${n};--k:${k};${an?`--d:${o.dur||.8}s;`:''}${o.style||''}" ${an?'data-a':''} aria-hidden="true"></i>`;
+}
+const heroSprite=(lk=S.hero.look)=>`${(CLASSES[lk.cls]||CLASSES.warrior).spr}_${lk.sex=='f'?'f':'m'}`;
+const WSPR={sword:['weapon_regular_sword','weapon_duel_sword','weapon_red_gem_sword','weapon_golden_sword'],axe:['weapon_axe','weapon_machete','weapon_cleaver','weapon_saw_sword'],hammer:['weapon_hammer','weapon_mace','weapon_baton_with_spikes','weapon_big_hammer'],staff:['weapon_green_magic_staff','weapon_green_magic_staff','weapon_red_magic_staff','weapon_red_magic_staff'],spear:['weapon_spear','weapon_spear','weapon_spear','weapon_spear'],dagger:['weapon_knife','weapon_knife','weapon_katana','weapon_anime_sword']};
+const icon=(k,c,sz=40)=>`<svg viewBox="0 0 512 512" width="${sz}" height="${sz}" aria-hidden="true" style="color:${c}">${GI[k]||''}</svg>`;
+/* item picture: real weapon sprites where the pack has them, game-icons otherwise */
+function itemArt(it,k=3){
+ const R=RAR[it.rar];
+ if(WSPR[it.base])return spr(WSPR[it.base][it.rar],k,{style:`filter:drop-shadow(0 0 ${it.rar?4:0}px ${R.c})`});
+ return icon(it.base,R.c,Math.round(14*k));
+}
+function itemBox(it,k=3){const R=RAR[it.rar];return `<div class="ibox" style="--rc:${R.c}">${itemArt(it,k)}</div>`}
+/* hero: animated class sprite, dyed, holding the equipped weapon; rarity aura from best gear */
+function heroHTML(k=5,o={}){
+ const lk=o.look||S.hero.look,E=o.eq||equipped(),ko=o.ko??S.hero.ko,name=heroSprite(lk),dye=DYES[lk.dye||0][1];
+ const best=Math.max(-1,...Object.values(E).map(i=>i.rar)),aura=best>=2?RAR[best].c:'';
+ const w=E.weapon&&WSPR[E.weapon.base]?WSPR[E.weapon.base][E.weapon.rar]:'',wp=w&&AT.s[w];
+ const wk=k*.8,weapon=wp?`<span class="wpn" style="left:${11*k}px;bottom:${5*k}px;height:${wp[3]*wk}px">${spr(w,wk)}</span>`:E.weapon?`<span class="wpn" style="left:${9*k}px;bottom:${6*k}px">${icon('bow',RAR[E.weapon.rar].c,11*k)}</span>`:'';
+ const off=E.offhand?`<span class="off" style="left:${-5*k}px;bottom:${5*k}px">${icon(E.offhand.base,RAR[E.offhand.rar].c,9*k)}</span>`:'';
+ return `<span class="hero ${ko?'ko':''}" style="width:${16*k}px;height:${28*k}px;--dye:${dye}deg">${aura?`<span class="aura" style="--ac:${aura}"></span>`:''}<span class="shadow"></span>${off}<span class="body">${spr(ko?name+'_hit':name+'_idle',k,{anim:!ko})}</span>${weapon}${ko?'<span class="zz">z z</span>':''}</span>`;
+}
+/* monsters */
+function monHTML(k,sc=4,o={}){
+ const n=k+'_idle',p=AT.s[n];if(!p)return '';
+ const tier=o.tier||1,glow=tier>=3?'#ff3b3b':tier>=2?'#ffb02e':'';
+ return `<span class="mon ${o.dead?'dead':''}" style="width:${p[2]*sc}px;height:${p[3]*sc}px">${glow&&!o.dead?`<span class="aura" style="--ac:${glow}"></span>`:''}<span class="shadow"></span>${spr(n,sc,{anim:!o.dead,dur:.9})}</span>`;
+}
+/* companion: egg, then a pixel pet that grows with each stage */
+function compHTML(c,mood,sc=3){
+ const st=stage(c.bond);
+ if(st==0||!c.sp)return `<svg class="egg" viewBox="0 0 24 28" width="${12*sc}" height="${14*sc}" aria-hidden="true" shape-rendering="crispEdges"><path d="M10 1h4v2h2v2h2v4h2v12h-2v2h-2v2h-2v2h-4v-2h-2v-2h-2v-2h-2v-12h2v-4h2v-2h2z" fill="#2a2140"/><path d="M10 3h4v2h2v4h2v12h-2v2h-2v2h-4v-2h-2v-2h-2v-12h2v-4h2z" fill="#fff4dc"/><path d="M9 10h3v3h-3zM14 16h3v3h-3zM10 19h2v2h-2z" fill="${c.bond>15?'#e5484d':'#8fb0ff'}"/>${c.bond>20?'<path d="M12 5h2v2h-2zM11 7h2v2h-2z" fill="#2a2140"/>':''}</svg>`;
+ const k=[0,2,2.5,3,3.5][st]*(sc/3);
+ return `<span class="pet-s ${mood}" style="--sp:${k}">${st>=4?'<span class="aura" style="--ac:#f2b53a"></span>':''}<span class="shadow"></span>${spr(COMPS[c.sp].spr+'_idle',k,{anim:mood!='lonely',dur:mood=='happy'?.7:1.6})}${mood!='happy'?'<span class="zz">z</span>':''}</span>`;
+}
+/* little celebration burst used on hits */
+function burst(el,color='#ffd36b'){if(!el?.isConnected||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const b=document.createElement('span');b.className='burst';b.style.setProperty('--bc',color);el.appendChild(b);setTimeout(()=>b.remove(),500)}
+
+/* ---------- level-by-level journey map ----------
+   Each month is a dungeon floor, each week a level, the month ends with its dungeon lord
+   and the final boss waits at the top. You climb from the bottom: past levels sit below you. */
+function levelMap(g){
+ const cw=wkey(new Date()),months=goalMonths(g),rows=[];
+ for(const [mi,mk] of months.entries()){
+  const m=mgFor(g.id,mk);
+  weeksOfMonth(mk).forEach((wk,wi)=>{const w=m&&S.wgoals.find(x=>x.mg==m.id&&x.week==wk);rows.push({t:'lvl',mk,mi,wi,wk,w,m})});
+  rows.push({t:'lord',mk,mi,m});
+ }
+ rows.push({t:'final'});
+ const H=92,X=[50,80,50,20],n=rows.length,total=n*H+40;
+ const pts=rows.map((r,i)=>[r.t=='lvl'?X[i%4]:50,total-30-i*H]);
+ let cur=rows.findIndex(r=>r.t=='lvl'&&r.wk==cw);if(cur<0)cur=0;
+ const star=(on)=>`<i class="st ${on?'on':''}"></i>`;
+ const nodes=rows.map((r,i)=>{
+  const[x,y]=pts[i],past=r.t=='lvl'?r.wk<cw:r.t=='lord'?r.mk<mkey(new Date()):false;
+  if(r.t=='final'){const done=!!g.final;return `<div class="node fin ${done?'won':''}" style="left:${x}%;top:${y}px">${monHTML('demon_big',3,{tier:3,dead:done})}<b>${done?'Final boss defeated':'Final boss'}</b><small>${g.reqs.filter(q=>q.done).length}/${g.reqs.length} castles taken</small></div>`}
+  if(r.t=='lord'){const done=!!r.m?.bonus,B=LORDS[hash((r.m?.id)||r.mk)%LORDS.length];return `<button class="node lord ${done?'won':past?'lost':''}" style="left:${x}%;top:${y}px" data-act="openM" data-g="${g.id}" data-m="${r.mk}">${monHTML(B.k,2,{tier:4,dead:done})}<b>${fmt(parse(r.mk),{month:'short'})} dungeon lord</b><small>${done?'Cleared':past?'Not cleared':B.n}</small></button>`}
+  const w=r.w,u=w?units(w):{t:0,d:0},p=pct(u),stars=u.t?(p>=1?3:p>=.8?2:p>=.5?1:0):0,isCur=i==cur;
+  const B=w&&u.t?bossOf(w):null,state=w?.defeated?'won':past&&u.t?'lost':past?'skip':isCur?'cur':'next';
+  return `<button class="node lvl ${state}" style="left:${x}%;top:${y}px" data-act="openM" data-g="${g.id}" data-m="${r.mk}" aria-label="Level ${r.mi+1}-${r.wi+1}, week of ${weekLabel(r.wk)}">
+  <span class="disc">${r.mi+1}-${r.wi+1}</span>${isCur?`<span class="me">${heroHTML(2)}</span>`:B&&!past?`<span class="foe">${monHTML(B.k,2,{tier:w.tier,dead:!!w.defeated})}</span>`:''}
+  <span class="lab">${u.t?`<span class="stars">${star(stars>0)}${star(stars>1)}${star(stars>2)}</span>`:''}<small>${isCur?'You are here':past?(u.t?(w.defeated?'Boss slain':'Boss escaped'):'Unplanned'):u.t?'Planned':'Locked'}</small></span></button>`;
+ }).join('');
+ const floors=months.map((mk,mi)=>{const first=rows.findIndex(r=>r.mk==mk),last=rows.findIndex(r=>r.t=='lord'&&r.mk==mk);const top=pts[last][1]-46,bot=pts[first][1]+46;return `<div class="floor ${mk<mkey(new Date())?'past':mk>mkey(new Date())?'fut':''}" style="top:${top}px;height:${bot-top}px"><span>Floor ${mi+1} · ${fmt(parse(mk),{month:'long'})}</span></div>`}).join('');
+ const path=pts.map(([x,y])=>`${x},${y}`).join(' ');
+ return `<div class="lmap" id="lmap" data-cur="${pts[cur][1]}"><div class="lin" style="height:${total}px">${floors}<svg class="trail" viewBox="0 0 100 ${total}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${path}" fill="none" stroke="#e9d3a1" stroke-width="3" stroke-dasharray="2 6" vector-effect="non-scaling-stroke"/></svg>${nodes}</div></div>`;
+}
+
+/* =========================================================
+   Game rules: combat stats, XP, bosses, loot, companion,
+   second wind, knock-outs, saga
+   ========================================================= */
+function equipped(){const o={};for(const[s]of SLOTS){const it=inv(S.hero.eq[s]);if(it)o[s]=it}return o}
+const stage=b=>STAGES.reduce((a,s,i)=>b>=s.at?i:a,0);
+function compMood(){const c=S.comp;if(!c.last)return 'happy';const d=Math.round((parse(today())-parse(c.last))/864e5);return d<=1?'happy':d<=3?'sleepy':'lonely'}
+function cstats(){
+ const t={pow:0,crit:5,def:0,wis:0,luck:0,gold:0},src=[];
+ const add=(o,from)=>{for(const[k,v]of Object.entries(o)){t[k]+=v;src.push([k,v,from])}};
+ const C=CLASSES[S.hero.look.cls]||CLASSES.warrior;add(C.b,C.n);
+ for(const it of Object.values(equipped()))add(it.st,it.name);
+ const st=stage(S.comp.bond);if(S.comp.sp&&st&&compMood()!='lonely'){add({[COMPS[S.comp.sp].b]:st*3,luck:st*2},S.comp.name||COMPS[S.comp.sp].n)}
+ const lv=S.stats.reduce((a,s)=>a+slvl(s.xp).l-1,0);if(lv)add({pow:lv},'Life stats');
+ t.crit=Math.min(60,t.crit);return{t,src};
+}
+const maxHP=()=>100+lvl(S.hero.xp).l*10;
+function feed(t){S.feed.unshift({d:today(),t});S.feed=S.feed.slice(0,60)}
+
+/* ---------- second wind: come back the day after a miss ---------- */
+function swState(){
+ const y=yesterday(),planned=S.items.some(i=>i.dates.includes(y)&&wg(i.wg));
+ if(!planned||(S.log[y]?.c>0))return null;
+ return{done:!!S.log[y]?.sw,n:Math.min(3,S.log[today()]?.c||0)};
+}
+function dayStreak(){let d=new Date(),n=0;const ok=k=>S.log[k]?.c>0||S.log[k]?.sw;if(!ok(dkey(d)))d=addDays(d,-1);while(ok(dkey(d))){n++;d=addDays(d,-1)}return n}
+function hStreak(it){
+ const t=today(),occ=S.items.filter(i=>i.chain==it.chain).flatMap(i=>i.dates.filter(k=>k<=t).map(k=>[k,k in i.done])).sort((a,b)=>a[0]<b[0]?1:-1);
+ let n=0;for(const[k,d]of occ){if(k==t&&!d)continue;if(d)n++;else break}return n;
+}
+
+/* ---------- xp ---------- */
+function comboMult(){return 1+0.1*Math.min(L(today()).c,5)}
+function levelCheck(before){const a=lvl(S.hero.xp).l;if(a>before){S.hero.hp=maxHP();feed(`Reached level ${a}. Fully healed.`);toast(`Level up! You reached level ${a}`);confetti()}}
+function gain(base,statId,el){
+ const before=lvl(S.hero.xp).l,{t}=cstats(),sw=swState(),swOn=sw&&!sw.done;
+ const xp=Math.round(base*comboMult()*(1+t.wis/100)*(swOn?2:1));
+ S.hero.xp+=xp;S.hero.coins+=Math.round(xp/5*(1+t.gold/100));S.hero.done++;L(today()).c++;
+ const s=stat(statId);if(s)s.xp+=xp;
+ S.hero.hp=Math.min(maxHP(),S.hero.hp+3);
+ if(S.hero.ko){S.hero.koN++;if(S.hero.koN>=3){S.hero.ko=false;S.hero.koN=0;S.hero.hp=Math.round(maxHP()/2);feed('Got back on your feet after a knock-out.');queue(()=>sheet('Back on your feet!','<p>Three quests done — your hero is revived with half health. Keep going!</p>',()=>{},'Onward'))}}
+ if(swOn&&S.log[today()].c>=3){S.log[yesterday()].sw=1;S.hero.resil++;feed('Second wind! Came back after a missed day and saved the streak.');queue(()=>sheet('Second wind!',`<p style="font-size:17px">You came back after a missed day. That’s real discipline.</p><p>Your streak is saved and you’ve bounced back <b>${S.hero.resil}</b> time${S.hero.resil==1?'':'s'}.</p>`,()=>{},'Keep going'))}
+ const c=S.comp;if(c.last!=today()){c.today=0;c.last=today()}if((c.today||0)<20){const b0=stage(c.bond);c.bond+=5;c.today=(c.today||0)+5;const b1=stage(c.bond);if(b1>b0)queue(()=>b0==0?hatchSheet():sheet(`${c.name||'Your companion'} grew!`,`<div class="loot">${compHTML(c,'happy',4)}</div><p style="text-align:center">Now <b>${STAGES[b1].n}</b>. Its bonus is stronger.</p>`,()=>{},'Nice'))}
+ if(el)pop(el,`+${xp} XP${swOn?' ×2':''}`);
+ levelCheck(before);return xp;
+}
+function lose(xp,statId){
+ S.hero.xp=Math.max(0,S.hero.xp-xp);S.hero.coins=Math.max(0,S.hero.coins-Math.round(xp/5));S.hero.done=Math.max(0,S.hero.done-1);
+ const t=L(today());t.c=Math.max(0,t.c-1);
+ const s=stat(statId);if(s)s.xp=Math.max(0,s.xp-xp);
+}
+function bonus(xp,statId,el){const before=lvl(S.hero.xp).l;S.hero.xp+=xp;S.hero.coins+=Math.round(xp/5);const s=stat(statId);if(s)s.xp+=xp;if(el)pop(el,`+${xp} XP`);levelCheck(before)}
+function unbonus(xp,statId){S.hero.xp=Math.max(0,S.hero.xp-xp);S.hero.coins=Math.max(0,S.hero.coins-Math.round(xp/5));const s=stat(statId);if(s)s.xp=Math.max(0,s.xp-xp)}
+
+/* ---------- bosses ---------- */
+const bossOf=w=>BOSSES[hash(w.id)%BOSSES.length];
+const bossMax=w=>Math.round(units(w).t*100*(1+.2*((w.tier||1)-1)));
+const bossDealt=w=>Object.values(w.hits||{}).reduce((a,b)=>a+b,0);
+function hit(it,k,el){
+ const w=wg(it.wg);if(!w||w.defeated||w.resolved)return;
+ w.tier??=1+(goalOfW(w)?.rage||0);
+ const{t}=cstats(),crit=rng(it.id+k)()<t.crit/100;
+ const dmg=Math.round(100*(1+t.pow/100)*(crit?2:1)*(S.hero.ko?.5:1));
+ w.hits[it.id+'|'+k]=dmg;
+ if(el)setTimeout(()=>pop(el,crit?`CRIT −${dmg}`:`−${dmg}`,crit?'crit':'dmg',30),120);
+ document.querySelectorAll(`[data-boss="${w.id}"]`).forEach(bx=>{bx.classList.remove('shake');void bx.offsetWidth;bx.classList.add('shake');burst(bx.querySelector('.mon')||bx,crit?'#ffd36b':'#ff6b6b')})
+ if(bossDealt(w)>=bossMax(w)&&bossMax(w)>0){
+  w.defeated=today();const g=goalOfW(w);if(g)g.rage=0;
+  const B=bossOf(w),xp=40*w.tier;bonus(xp,g?.stat);
+  const item=drop(Math.min(3,w.tier),`${w.id}|boss`);
+  feed(`Defeated the ${B.n} (Lv ${w.tier}) guarding “${w.title||g?.title}”.`);
+  queue(()=>lootSheet(item,`${B.n} defeated!`,`+${xp} XP`,monHTML(B.k,4,{dead:true})));
+ }
+}
+function unhit(it,k){const w=wg(it.wg);if(w?.hits)delete w.hits[it.id+'|'+k]}
+/* past weeks: an undefeated boss escapes and strikes back */
+function resolveWeeks(){
+ const cw=wkey(new Date()),msgs=[];
+ for(const w of S.wgoals){
+  if(w.resolved||w.week>=cw||!units(w).t)continue;
+  w.resolved=today();const g=goalOfW(w);
+  if(w.defeated)continue;
+  w.tier??=1+(g?.rage||0);
+  const left=1-bossDealt(w)/Math.max(1,bossMax(w)),{t}=cstats(),dmg=Math.round(40*left*(1-t.def/(t.def+60)));
+  if(g)g.rage=Math.min(5,(g.rage||0)+1);
+  S.hero.hp=Math.max(0,S.hero.hp-dmg);
+  const B=bossOf(w);feed(`The ${B.n} escaped and struck back for ${dmg} HP. It will return stronger.`);msgs.push(`${B.n} escaped (−${dmg} HP)`);
+  if(S.hero.hp<=0&&!S.hero.ko){S.hero.ko=true;S.hero.koN=0;feed('Knocked out! Complete 3 quests to get back up.')}
+ }
+ if(msgs.length)queue(()=>sheet('While you were away…',`<p>${msgs.map(esc).join('<br>')}</p><p class="small mute">Escaped bosses come back next week one level stronger — with better loot. Defense gear softens their counterattacks.</p>${S.hero.ko?'<p><b>You were knocked out.</b> Finish 3 quests to get back up. Until then you hit at half strength and find no loot.</p>':''}`,()=>{},'Back to battle'));
+}
+
+/* ---------- loot ---------- */
+function rollRar(seed,min=0){const r=rng(seed+'r')(),{t}=cstats(),l=t.luck/100;let x=r<.02+l*.06?3:r<.11+l*.15?2:r<.38+l*.2?1:0;return Math.max(min,x)}
+function drop(min,seed){
+ if(S.dropped[seed])return null;S.dropped[seed]=1;
+ if(S.hero.ko&&min<2)return null;
+ const r=rng(seed+'i'),bases=Object.keys(BASES),b=bases[Math.floor(r()*bases.length)];
+ const it=makeItem(b,rollRar(seed,min),lvl(S.hero.xp).l,seed);S.inv.push(it);
+ feed(`Found ${RAR[it.rar].n.toLowerCase()} loot: ${it.name}.`);return it;
+}
+function maybeDrop(it,k){
+ const seed=it.id+'|'+k;if(S.dropped[seed]||S.hero.ko)return;
+ const{t}=cstats();if(rng(seed+'d')()<.07+t.luck*.002){const x=drop(0,seed);if(x)queue(()=>lootSheet(x,'Loot drop!','Found while questing'))}
+ else S.dropped[seed]=1;
+}
+function shopStock(){
+ const d=today();if(S.shop.day==d&&S.shop.stock.length)return S.shop.stock;
+ const r=rng('shop'+d+S.hero.name),bases=Object.keys(BASES),L0=lvl(S.hero.xp).l;
+ S.shop={day:d,stock:[...Array(6)].map((_,i)=>makeItem(bases[Math.floor(r()*bases.length)],i==5?2:r()<.35?1:0,L0,'shop'+d+i))};
+ return S.shop.stock;
+}
+
+/* ---------- companion ---------- */
+function hatchSheet(){
+ const c=S.comp;
+ sheet('Your egg is hatching!',`<div class="loot">${compHTML({sp:'',bond:0},'happy',5)}</div><p style="text-align:center">Choose who comes out. It grows as you stay consistent and gets sleepy if you disappear.</p>
+ <div class="seg">${Object.entries(COMPS).map(([k,v],i)=>`<label><input type="radio" name="sp" value="${k}" ${(c.sp||'swampy')==k?'checked':''}>${spr(v.spr+'_idle',2.5)}<br>${v.n} · +${STATN[v.b][0]}</label>`).join('')}</div>
+ <div class="fld"><label for="f-cn">Name</label><input id="f-cn" name="n" maxlength="20" required placeholder="e.g. Pip"></div>`,fd=>{c.sp=fd.get('sp');c.name=fd.get('n').trim();feed(`${c.name} the ${COMPS[c.sp].n.toLowerCase()} hatched!`);confetti()},'Hatch');
+}
+
+/* ---------- progress roll-ups and bonuses ---------- */
+function mDone(m){
+ if(m.actions.length)return m.actions.every(a=>actCount(m,a)>=a.target);
+ const u=mUnits(m),covered=today()>m.month+'-31'||weeksOfMonth(m.month).every(k=>S.wgoals.some(w=>w.mg==m.id&&w.week==k&&units(w).t));
+ return covered&&u.t>0&&u.d==u.t;
+}
+function settle(){
+ for(const w of S.wgoals){const u=units(w),full=u.t>0&&u.d==u.t,sid=goalOfW(w)?.stat;
+  if(full&&!w.bonus){w.bonus=50;bonus(50,sid);toast(`Week plan complete (+50 XP)`)}
+  else if(!full&&w.bonus){unbonus(w.bonus,sid);w.bonus=0}}
+ for(const m of S.mgoals){const full=mDone(m),g=goal(m.goal);
+  if(full&&!m.bonus){m.bonus=150;bonus(150,g?.stat);const B=LORDS[hash(m.id)%LORDS.length],it=drop(2,m.id+'|dungeon');feed(`Cleared the ${monthName(m.month)} dungeon floor and beat the ${B.n}.`);queue(()=>lootSheet(it,`Floor cleared!`,`${B.n} defeated · +150 XP`,monHTML(B.k,3,{dead:true})))}
+  else if(!full&&m.bonus){unbonus(m.bonus,g?.stat);m.bonus=0}}
+ for(const g of S.goals){if(g.reqs.length&&g.reqs.every(r=>r.done)&&!g.final){g.final=today();bonus(300,g.stat);const it=drop(3,g.id+'|final');feed(`Conquered the final boss of “${g.title}”!`);queue(()=>lootSheet(it,'Final boss defeated!',`“${g.title}” — every milestone reached · +300 XP`,monHTML('demon_big',3,{dead:true})))}}
+}
+function checkAch(){
+ for(const[id,name,,ok]of ACH)if(!S.ach[id]&&ok()){S.ach[id]=today();S.hero.coins+=20;setTimeout(()=>toast(`Badge unlocked: ${name} (+20 coins)`),1300)}
+}
+function prep(){for(const w of S.wgoals){w.hits??={};if(!w.tier&&units(w).t)w.tier=1+(goalOfW(w)?.rage||0)}}
+
+/* ---------- saga: the bard retells YOUR reflections ----------
+   Sources are what the person wrote: daily reflections, weekly and monthly reviews.
+   Game data is only light context. Each level summarises the level below it. */
+const RQ={week:[['good','What went well'],['change','What got in the way / what I’ll change'],['next','Focus for next']],month:[['good','Biggest wins'],['change','Lessons learned'],['next','Next month']]};
+const notesIn=ks=>ks.filter(k=>S.log[k]?.note||S.log[k]?.mood!=null).map(k=>({day:fmt(parse(k),{weekday:'long',month:'short',day:'numeric'}),mood:S.log[k].mood!=null?MOODS[S.log[k].mood]:undefined,wrote:(S.log[k].note||'').slice(0,600)||undefined}));
+const reviewOf=(kind,k)=>{const R=S.reviews[kind][k];if(!R)return null;const o={};for(const[f,q]of RQ[kind])if(R[f])o[q]=R[f].slice(0,800);return Object.keys(o).length?o:null};
+const daysOfMonth=mk=>{const d=parse(mk),out=[];for(let x=d;mkey(x)==mk;x=addDays(x,1))out.push(dkey(x));return out};
+function sagaSource(kind,k){
+ if(kind=='day'){const l=S.log[k]||{};const done=S.items.flatMap(i=>k in i.done?[i.text]:[]).slice(0,10);return{wrote:l.note||'',mood:l.mood!=null?MOODS[l.mood]:undefined,context:{quests_done_that_day:done}}}
+ if(kind=='week'){const ds=weekDates(k);return{daily_reflections:notesIn(ds),weekly_review:reviewOf('week',k),context:{weekly_goals:S.wgoals.filter(w=>w.week==k&&goalOfW(w)&&units(w).t).map(w=>({quest:goalOfW(w).title,goal:w.title,done:`${units(w).d}/${units(w).t}`,boss:w.defeated?'slain':w.resolved?'escaped':'still fighting'}))}}}
+ if(kind=='month'){const ds=daysOfMonth(k),wk=[...new Set(ds.map(d=>wkey(parse(d))))];let notes=notesIn(ds);if(notes.length>25)notes=notes.filter((_,i)=>i%Math.ceil(notes.length/25)==0);
+  return{monthly_review:reviewOf('month',k),weekly_reviews:wk.map(w=>({week:weekLabel(w),review:reviewOf('week',w),tale:S.tales.week[w]?.text?.slice(0,500)})).filter(x=>x.review||x.tale),daily_reflections:notes,context:{monthly_goals:S.mgoals.filter(m=>m.month==k&&goal(m.goal)).map(m=>({quest:goal(m.goal).title,goal:m.title,cleared:!!m.bonus}))}}}
+ const months=[...new Set([...Object.keys(S.reviews.month),...Object.keys(S.tales.month)])].sort();
+ let src={monthly:months.map(mk=>({month:monthName(mk),review:reviewOf('month',mk),tale:S.tales.month[mk]?.text?.slice(0,700)})),weekly:Object.keys(S.reviews.week).sort().map(w=>({week:weekLabel(w),review:reviewOf('week',w)}))};
+ if(!months.length){let n=notesIn(Object.keys(S.log).sort());if(n.length>40)n=n.filter((_,i)=>i%Math.ceil(n.length/40)==0);src.daily_reflections=n}
+ src.context={goals:S.goals.map(g=>({quest:g.title,why:g.def,milestones_reached:g.reqs.filter(r=>r.done).map(r=>r.text)})),days_on_the_road:Object.keys(S.log).length};
+ return src;
+}
+function hasWriting(kind,k){const s=sagaSource(kind,k);if(kind=='day')return !!s.wrote;if(kind=='week')return s.daily_reflections.length||s.weekly_review;if(kind=='month')return s.monthly_review||s.weekly_reviews.length||s.daily_reflections.length;return s.monthly.length||s.weekly.length||s.daily_reflections?.length}
+const LEN={day:'60–110 words, one paragraph',week:'140–220 words, 2–3 short paragraphs',month:'220–320 words, 3–4 short paragraphs',all:'280–420 words, 4–5 short paragraphs, ending with a line about the road ahead'};
+const PERIOD={day:k=>fmt(parse(k),{weekday:'long',month:'long',day:'numeric'}),week:k=>'the week of '+weekLabel(k),month:k=>monthName(k),all:()=>'the whole journey so far'};
+function templateTale(kind,k,src){
+ const h=S.hero.name,first=s=>String(s||'').split(/(?<=[.!?])\s/)[0];
+ const title={day:'A Day on the Road',week:'The Week’s Tale',month:`The Chronicle of ${fmt(parse(k||'2000-01'),{month:'long'})}`,all:`The Tale of ${h}`}[kind];
+ let t='';
+ if(kind=='day')t=`On ${PERIOD.day(k)}, ${h} ${src.mood?`felt ${src.mood.toLowerCase()} and `:''}wrote in the camp journal: “${src.wrote}”`;
+ else if(kind=='week'){t=`In ${PERIOD.week(k)}, ${h} kept a journal by the fire.`;for(const d of src.daily_reflections)if(d.wrote)t+=` On ${d.day.split(',')[0]}: “${first(d.wrote)}”`;if(src.weekly_review)t+='\n\nLooking back on the week: '+Object.entries(src.weekly_review).map(([q,a])=>`${q.toLowerCase()} — ${first(a)}`).join('; ')+'.'}
+ else if(kind=='month'){t=`${monthName(k)} was a month of the long road for ${h}.`;for(const w of src.weekly_reviews)if(w.review)t+=` In the week of ${w.week}, ${Object.values(w.review).map(first).join(' ')}`;if(src.monthly_review)t+='\n\nAt the month’s end: '+Object.entries(src.monthly_review).map(([q,a])=>`${q.toLowerCase()} — ${first(a)}`).join('; ')+'.'}
+ else{t=`${h} has been on the road for ${src.context.days_on_the_road} days.`;for(const m of src.monthly)t+=`\n\n${m.month}: ${m.review?Object.values(m.review).map(first).join(' '):first(m.tale)}`;for(const d of(src.daily_reflections||[]).slice(-3))t+=`\n\nOn ${d.day}: “${first(d.wrote)}”`}
+ return{title,text:t};
+}
+async function tell(kind,k,btn){
+ if(!hasWriting(kind,k)){toast(kind=='day'?'Write your reflection first — the bard retells your words':'Write some reflections first — the bard retells your words');return}
+ const src=sagaSource(kind,k);let ch=null;
+ try{
+  const sample=await self.claude?.use?.('sample');
+  if(sample){
+   if(btn){btn.disabled=true;btn.textContent='The bard is writing…'}
+   const v=await sample.json(`You are the bard in a pixel-art fantasy adventure that mirrors a real person's life. The person wrote reflections about their own days. Rewrite THEIR writing into a tale that summarises ${PERIOD[kind](k)}.
+Rules:
+- The source is what they wrote (reflections and reviews). Keep their real events, feelings, struggles, lessons and plans; summarise, don't list. Quote at most one short line of theirs.
+- Never invent events, wins or feelings they didn't write. The "context" field is game data you may use lightly for colour only.
+- Retell it as fantasy: they are the hero ${S.hero.name} the ${CLASSES[S.hero.look.cls].n}; their goals are quests; hard days are storms or battles; rest is camp. Warm, honest, never preachy.
+- Length: ${LEN[kind]}. Past tense, third person.
+Their writing: ${JSON.stringify(src)}
+Return only JSON: {"title":"3–7 word title","text":"the tale, paragraphs separated by a blank line"}`,{modelTier:'default'});
+   if(v&&typeof v.text=='string')ch={title:String(v.title||'A Tale').slice(0,90),text:v.text.slice(0,4000)};
+  }
+ }catch(e){if(e?.code=='rate_limited')toast('The bard needs a rest — try again in a little while')}
+ if(!ch)ch=templateTale(kind,k,src);
+ if(kind=='all')S.tale={...ch,date:today()};else S.tales[kind][k]={...ch,date:today()};
+ feed(`The bard retold ${PERIOD[kind](k)} as a tale: “${ch.title}”.`);commit();
+}
+
+/* =========================================================
+   Views
+   ========================================================= */
+function renderTop(){
+ const v=lvl(S.hero.xp),C=CLASSES[S.hero.look.cls]||CLASSES.warrior,hp=S.hero.hp,mh=maxHP(),sw=swState();
+ $('#scene').innerHTML=`<span class="dec" style="left:6%;top:48px">${spr('wall_banner_red',3)}</span><span class="dec" style="right:6%;top:48px">${spr('wall_banner_green',3)}</span><span class="dec" style="left:24%;top:0;flex-direction:column">${spr('wall_fountain_top',3)}${spr('wall_fountain_mid_blue',3,{dur:.45})}${spr('wall_fountain_basin_blue',3,{dur:.45})}</span>`;
+ $('#av').innerHTML=heroHTML(4);
+ $('#pet').innerHTML=compHTML(S.comp,compMood(),3);
+ $('#hud').innerHTML=`<h1 class="hn">${esc(S.hero.name||'Hero')}</h1>
+ <div class="hl">Level ${v.l} ${C.n}</div>
+ <div class="mb"><span class="px">${spr('heart_full',1.6)}</span><div class="tr" role="progressbar" aria-label="Health" aria-valuenow="${hp}" aria-valuemax="${mh}"><i style="width:${hp/mh*100}%;background:#ff5a6a"></i></div><span>${hp}/${mh}</span></div>
+ <div class="mb"><span>${IC.star}</span><div class="tr" role="progressbar" aria-label="Experience" aria-valuenow="${v.into}" aria-valuemax="${v.need}"><i style="width:${v.into/v.need*100}%;background:#f2b53a"></i></div><span>${v.into}/${v.need}</span></div>
+ <div class="chips"><span><span class="px">${spr('coin',2,{dur:.6})}</span>${S.hero.coins}</span><span>${IC.flame}${dayStreak()} days</span>${sw&&!sw.done?'<span class="sw">Second wind</span>':''}${S.hero.ko?'<span class="ko">Knocked out</span>':''}</div>`;
+}
+function bossCard(w){
+ const B=bossOf(w),max=bossMax(w),left=Math.max(0,max-bossDealt(w)),g=goalOfW(w),tier=w.tier||1;
+ return `<button class="boss ${w.defeated?'dead':w.resolved?'esc':''}" data-boss="${w.id}" data-act="openM" data-g="${g.id}" data-m="${mg(w.mg).month}"><div class="pit">${monHTML(B.k,5,{tier,dead:!!w.defeated})}</div>
+ <div><h3>${B.n} · Lv ${tier}</h3><div class="sub">${esc(w.title||g.title)}</div>
+ <div class="hpb" role="progressbar" aria-label="Boss health" aria-valuenow="${left}" aria-valuemax="${max}"><i style="width:${left/max*100}%"></i></div>
+ <div class="n"><span>${w.defeated?'Defeated':`${left} / ${max} HP`}</span><span>${units(w).d}/${units(w).t}</span></div></div></button>`;
+}
+function qRow(it,k){
+ const done=k in it.done,st=it.kind=='habit'?hStreak(it):0,t=today();
+ return `<div class="q ${done?'done':''}"><button class="ck" data-act="check" data-id="${it.id}" data-date="${k}" aria-label="${done?'Undo':'Complete'} ${esc(it.text)}">${IC.check}</button>
+ <div><div class="qt">${esc(it.text)}</div><div class="meta">${it.kind=='habit'?'<span>Habit</span>':''}${st?`<span class="fl">${IC.flame}${st}</span>`:''}${k<t?`<span class="fl">From ${fmt(parse(k),{weekday:'short'})}</span>`:''}</div></div>
+ <span class="xp">${done?'Done':`+${it.xp} XP`}</span></div>`;
+}
+function vToday(){
+ const t=today(),d=new Date(),m=comboMult(),lg=S.log[t]||{},cw=wkey(d),sw=swState();
+ const rows=[];
+ for(const it of S.items){const w=wg(it.wg);if(!w||!goalOfW(w))continue;
+  for(const k of it.dates)if(k==t||(k<t&&w.week==cw&&!(k in it.done)))rows.push([it,k])}
+ const groups={};rows.forEach(r=>(groups[r[0].wg]??=[]).push(r));
+ const left=rows.filter(([it,k])=>!(k in it.done)).length,foes=S.wgoals.filter(w=>w.week==cw&&goalOfW(w)&&units(w).t).sort((a,b)=>!!a.defeated-!!b.defeated);
+ let h=`<div class="sec"><h2>${fmt(d,{weekday:'long',month:'short',day:'numeric'})}</h2>${m>1?`<span class="combo">Combo ×${m.toFixed(1)}</span>`:''}</div>`;
+ if(sw&&!sw.done)h+=`<div class="banner sw"><b>Second wind</b><span>You missed yesterday — come back strong. Finish 3 quests today for double XP and your streak is saved.</span>${barH({d:sw.n,t:3},'#19b47e',false,'quests')}</div>`;
+ if(S.hero.ko)h+=`<div class="banner ko"><b>Knocked out</b><span>An escaped boss got the better of you. Finish 3 quests to get back up — until then you hit at half strength.</span>${barH({d:S.hero.koN,t:3},'#e5484d',false,'quests')}</div>`;
+ if(foes.length)h+=`<div class="arena" aria-label="This week’s bosses">${foes.map(bossCard).join('')}</div><p class="small mute" style="margin:6px 4px 14px">Every quest you finish strikes this week’s boss. Gear raises your damage.</p>`;
+ if(!rows.length)h+=S.goals.length?`<div class="card empty"><h3>No quests for today</h3><p class="mute">Open your journey, pick this month and give this week some tasks or habits — a boss will appear to guard it.</p><button class="pri" data-act="tab" data-v="plan">Open the journey</button></div>`
+  :`<div class="card empty"><h3>Your adventure starts here</h3><p class="mute">Start with a long-term goal. Its months, weeks and days live inside it.</p><button class="pri" data-act="newGoal">Create a long-term goal</button></div>`;
+ h+=Object.entries(groups).map(([id,list])=>{const w=wg(id),g=goalOfW(w),s=stat(g.stat);list.sort((a,b)=>(a[1] in a[0].done)-(b[1] in b[0].done)||(a[1]<b[1]?-1:1));
+  return `<div class="card"><div class="grp" style="border-color:${s?.color||'var(--blue)'}"><button class="gh" data-act="openM" data-g="${g.id}" data-m="${mg(w.mg).month}"><span class="small mute">${esc(g.title)}</span><br><b>${esc(w.title||'This week')}</b></button>${barH(units(w),s?.color)}</div>
+  <div style="margin-top:8px">${list.map(([it,k])=>qRow(it,k)).join('')}</div></div>`}).join('');
+ if(rows.length)h+=`<p class="small mute" style="margin:-4px 4px 0">${left?`${left} left. Each quest raises your combo and may drop loot.`:'Everything for today is done. Nice work!'}</p>`;
+ h+=`<div class="sec"><h2>Rest at camp</h2>${lg.rx?'':'<span class="xp">+10 XP · +10 HP</span>'}</div>
+ <div class="card"><div class="mute small">How did today go?</div>
+ <div class="moods">${MOODS.map((n,i)=>`<button data-act="mood" data-v="${i}" class="${lg.mood===i?'on':''}" aria-pressed="${lg.mood===i}">${face(i)}${n}</button>`).join('')}</div>
+ <textarea id="note" placeholder="What did I do, what did I learn, what got in the way? (The bard reads this for your saga.)">${esc(lg.note||'')}</textarea>
+ <div class="row end" style="margin-top:8px"><button class="pri" data-act="saveNote">Save reflection</button></div></div>`;
+ if(S.feed.length)h+=`<div class="sec"><h2>Adventure log</h2></div><div class="card log">${S.feed.slice(0,8).map(f=>`<div><span>${short(parse(f.d))}</span>${esc(f.t)}</div>`).join('')}</div>`;
+ return h;
+}
+const statLine=st=>`<div class="sts">${Object.entries(st).map(([k,v])=>`<span>+${v}${k=='def'||k=='luck'?'':'%'} ${STATN[k][0]}</span>`).join('')}</div>`;
+function itemCard(it,btns){
+ const R=RAR[it.rar];
+ return `<div class="itc"><div class="pv">${itemBox(it,4)}</div><b style="color:${R.c}">${esc(it.name)}</b><div class="rar" style="color:${R.c}">${R.n} · ${SLOTS.find(s=>s[0]==it.slot)[1]} · Lv ${it.lvl}</div>${statLine(it.st)}<div class="row">${btns}</div></div>`;
+}
+function vHero(){
+ const v=lvl(S.hero.xp),lk=S.hero.look,E=equipped(),{t,src}=cstats(),c=S.comp,cs=stage(c.bond),mood=compMood();
+ const sw=(k,arr)=>`<div class="sws">${arr.map((col,i)=>`<button class="swb ${lk[k]==i?'on':''}" style="background:${col}" data-act="look" data-k="${k}" data-v="${i}" aria-label="Colour ${i+1}"></button>`).join('')}</div>`;
+ const next=STAGES[cs+1];
+ return `<div class="sec"><h2>Your hero</h2><span class="small mute">Level ${v.l} · ${maxHP()} max HP</span></div>
+ <div class="card studio"><div class="big">${heroHTML(5)}${compHTML(c,mood,4)}</div><div style="width:100%">
+ <div class="opt"><div>Class</div><div class="cls">${Object.entries(CLASSES).map(([k,C])=>`<button class="${lk.cls==k?'on':''}" data-act="cls" data-v="${k}">${spr(C.spr+'_'+(lk.sex=='f'?'f':'m')+'_idle',1.6,{anim:false})}<b>${C.n}</b><span>${C.d}</span></button>`).join('')}</div></div></div></div>
+ <div class="card"><h3 style="font-size:18px">Appearance</h3>
+ <div class="opt"><div>Body</div><div class="row">${[['m','Masculine'],['f','Feminine']].map(([k,n])=>`<button class="chip ${lk.sex==k?'on':''}" data-act="sex" data-v="${k}">${n}</button>`).join('')}</div></div>
+ <div class="opt"><div>Armor dye</div><div class="row">${DYES.map(([n,d],i)=>`<button class="dye ${(lk.dye||0)==i?'on':''}" data-act="look" data-k="dye" data-v="${i}" aria-label="${n}"><span style="filter:hue-rotate(${d}deg);display:flex">${spr(heroSprite()+'_idle',1.5,{anim:false})}</span><small>${n}</small></button>`).join('')}</div></div></div>
+ <div class="sec"><h2>Equipment</h2><button class="link" data-act="goBag">Bag (${S.inv.length}) ›</button></div>
+ <div class="card">${SLOTS.map(([k,n])=>{const it=E[k];return `<div class="slot"><span>${n}</span><div>${it?`<b style="color:${RAR[it.rar].c}">${esc(it.name)}</b>${statLine(it.st)}`:'<span class="mute">Empty</span>'}</div><button class="ghost" data-act="pickSlot" data-v="${k}">${it?'Change':'Equip'}</button></div>`}).join('')}</div>
+ <div class="sec"><h2>Combat stats</h2></div>
+ <div class="card"><div class="cst">${Object.entries(STATN).map(([k,[n,d]])=>`<div><b>${t[k]}${k=='def'||k=='luck'?'':'%'}</b><span>${n} — ${d}</span></div>`).join('')}</div>
+ <details class="ref" style="margin:12px 0 0"><summary>Where your stats come from</summary><p>${src.map(([k,v,f])=>`${esc(f)}: +${v} ${STATN[k][0]}`).join('\n')}</p></details></div>
+ <div class="sec"><h2>Companion</h2></div>
+ <div class="card pet-card"><div style="display:grid;place-items:center">${compHTML(c,mood,5)}</div><div>${c.sp&&cs?`<h3 style="font-size:19px">${esc(c.name)}</h3><div class="small mute" style="font-weight:800">${STAGES[cs].n} ${COMPS[c.sp].n} · ${mood=='happy'?'Happy':mood=='sleepy'?'Sleepy — misses you':'Lonely — bonus paused'}</div><div class="small" style="margin:4px 0">Gives +${cs*3} ${STATN[COMPS[c.sp].b][0]} and +${cs*2} Luck</div>`:`<h3 style="font-size:19px">A mysterious egg</h3><div class="small mute">${c.bond>=30?'It’s ready to hatch!':'It hatches as you complete quests.'}</div>${c.bond>=30?'<button class="sun" data-act="hatch" style="margin:6px 0">Hatch it</button>':''}`}
+ ${next?barH({d:c.bond-STAGES[cs].at,t:next.at-STAGES[cs].at},'#f2b53a',false,`bond to ${next.n}`):'<div class="small">Fully grown — legendary!</div>'}
+ ${c.sp&&cs?`<button class="link" data-act="renamePet" style="padding:0">Rename</button>`:''}</div></div>
+ <div class="sec"><h2>Life stats</h2><button class="pri" data-act="newStat">Add stat</button></div>
+ <div class="card">${S.stats.length?S.stats.map(s=>{const x=slvl(s.xp);return `<div class="stat"><div><b>${esc(s.name)}</b> <span class="small mute">Lv ${x.l} · ${s.xp} XP</span></div><button class="link" data-act="editStat" data-id="${s.id}">Edit</button><div class="bar" style="grid-column:1/-1"><i style="width:${x.p*100}%;background:${s.color}"></i></div></div>`}).join('')+'<div class="hint">Each life-stat level adds +1% Power.</div>':'<p class="mute" style="margin:0">You decide what your hero grows — e.g. Discipline, Focus or Consistency. Each long-term goal feeds one stat.</p>'}</div>
+ <div class="sec"><h2>Badges</h2><span class="small mute">${ACH.filter(a=>S.ach[a[0]]).length} / ${ACH.length}</span></div>
+ <div class="grid2">${ACH.map(([id,n,d])=>`<div class="badge ${S.ach[id]?'':'off'}" style="color:${S.ach[id]?'#f59f00':'var(--mute)'}">${IC.badge}<b>${n}</b><div class="small mute">${d}</div></div>`).join('')}</div>
+ <div class="sec"><h2>Record</h2></div>
+ <div class="card"><div class="cst">${[['Quests done',S.hero.done],['Best streak',S.hero.best+' days'],['Bosses slain',S.wgoals.filter(w=>w.defeated).length],['Comebacks',S.hero.resil]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('')}</div></div>
+ <div class="sec"><h2>Settings</h2></div>
+ <div class="card"><div class="row"><button class="ghost" data-act="rename">Rename hero</button><button class="ghost" data-act="weekStart">Week starts ${S.weekStart?'Monday':'Sunday'}</button><button class="ghost" data-act="backup">${self.claude?'Copy backup':'Download backup'}</button><button class="ghost" data-act="restore">Restore</button><button class="ghost" data-act="reset" style="color:var(--coral)">Start over</button></div>
+ <p class="small mute" style="margin:10px 0 0">Art: <a href="https://0x72.itch.io/dungeontileset-ii">16x16 DungeonTileset II</a> by 0x72 (CC0). Gear icons: <a href="https://game-icons.net">game-icons.net</a> by Lorc, Delapouite and contributors (CC BY 3.0).</p>
+ <p class="small mute" style="margin:10px 0 0">${dbOK?'Progress is saved to your Claude account.':'Progress is saved on this phone. Download a backup file every so often from Copy backup.'} Missed days never cost XP — bosses just get away.</p></div>`;
+}
+function vShop(){
+ const tabs=`<div class="tabs" style="margin-top:4px">${[['shop','Merchant'],['bag',`Bag (${S.inv.length})`],['rewards','Real rewards']].map(([k,n])=>`<button class="${ui.st==k?'on':''}" data-act="st" data-v="${k}">${n}</button>`).join('')}</div>`;
+ const purse=`<div class="card row sb"><span class="mute" style="font-weight:800">Your purse</span><span class="coin" style="font-size:22px">${IC.coin}${S.hero.coins}</span></div>`;
+ if(ui.st=='rewards')return tabs+purse+`<div class="sec"><h2>Real-life rewards</h2><button class="pri" data-act="newReward">Add reward</button></div>
+ <div class="card">${S.rewards.length?S.rewards.map(r=>`<div class="rw"><div><b>${esc(r.name)}</b><div class="coin small">${IC.coin}${r.cost}</div></div><button class="${S.hero.coins>=r.cost?'sun':'ghost'}" data-act="claim" data-id="${r.id}" ${S.hero.coins>=r.cost?'':'disabled style="opacity:.5"'}>Claim</button><button class="x" data-act="delReward" data-id="${r.id}" aria-label="Remove reward">${IC.x}</button></div>`).join(''):'<p class="mute" style="margin:0">Add treats you’ll allow yourself: a movie night, a new book, a lazy morning.</p>'}</div>
+ ${S.buys.length?`<div class="sec"><h2>Claimed</h2></div><div class="card">${S.buys.slice().reverse().slice(0,20).map(b=>`<div class="rw" style="grid-template-columns:1fr auto"><span>${esc(b.name)}</span><span class="small mute">${short(parse(b.date))}</span></div>`).join('')}</div>`:''}`;
+ if(ui.st=='bag'){
+  const E=S.hero.eq,list=S.inv.filter(i=>i.slot==ui.slot).sort((a,b)=>b.rar-a.rar||itemPower(b)-itemPower(a));
+  return tabs+`<div class="row" style="margin-bottom:12px">${SLOTS.map(([k,n])=>`<button class="chip ${ui.slot==k?'on':''}" data-act="slot" data-v="${k}">${n}</button>`).join('')}</div>
+  ${list.length?`<div class="shop">${list.map(it=>itemCard(it,E[it.slot]==it.id?`<button class="ghost" data-act="unequip" data-v="${it.slot}">Take off</button>`:`<button class="pri" data-act="equip" data-id="${it.id}">Equip</button><button class="ghost" data-act="sell" data-id="${it.id}">Sell ${Math.round(itemPrice(it)*.35)}</button>`)).join('')}</div>`:'<div class="card empty"><p class="mute">Nothing in this slot yet. Bosses, dungeons and lucky quests drop loot — or visit the merchant.</p></div>'}`;
+ }
+ const stock=shopStock();
+ return tabs+purse+`<p class="small mute" style="margin:-4px 4px 12px">New stock every day. Rarer gear has stronger stats; the last slot is always epic.</p>
+ <div class="shop">${stock.map(it=>{const p=itemPrice(it),owned=S.inv.some(x=>x.id==it.id);return itemCard(it,owned?'<button class="ghost" disabled>Bought</button>':`<button class="sun" data-act="buy" data-id="${it.id}" ${S.hero.coins<p?'disabled style="opacity:.5"':''}>${IC.coin} ${p}</button>`)}).join('')}</div>`;
+}
+const jKey=()=>ui.jt=='week'?dkey(addDays(wstart(new Date()),7*(ui.jw||0))):mkey(new Date(new Date().getFullYear(),new Date().getMonth()+(ui.jm||0),1));
+function taleBlock(t,kind,k,can){
+ return `<div class="tbk">${t?`<div class="small" style="font-weight:900;color:#b9821a">${spr('chest_full_open',1.6,{anim:false})} The bard’s tale · ${short(parse(t.date))}</div><h3>${esc(t.title)}</h3><p>${esc(t.text)}</p>`:''}
+ ${can?`<button class="${t?'link':'sun'}" ${t?'style="padding:0"':'style="width:100%"'} data-act="tell" data-k="${kind}" data-v="${k}">${t?'Retell with my latest words':'Turn my words into a tale'}</button>`:'<p class="small mute" style="margin:0">Write something first — the bard only retells your own words.</p>'}</div>`;
+}
+function vJournal(){
+ if(!['day','week','month','all'].includes(ui.jt))ui.jt='day';
+ S.tales=Object.assign({day:{},week:{},month:{}},S.tales);
+ const tabs=`<div class="tabs" style="margin-top:4px">${[['day','Daily'],['week','Weekly'],['month','Monthly'],['all','Full story']].map(([k,n])=>`<button class="${ui.jt==k?'on':''}" data-act="jt" data-v="${k}">${n}</button>`).join('')}</div>`;
+ const intro=t=>`<p class="small mute" style="margin:-4px 4px 12px">${t}</p>`;
+ if(ui.jt=='all'){
+  const months=Object.entries(S.tales.month).sort((a,b)=>a[0]<b[0]?1:-1);
+  return tabs+intro('The bard reads your monthly and weekly reflections (or your daily ones, early on) and tells the whole journey as one tale.')+
+  `<article class="card saga tale">${S.tale?'':'<h3>The Tale So Far</h3>'}${taleBlock(S.tale,'all','all',hasWriting('all','all'))}</article>
+  ${months.length?`<div class="sec"><h2>Monthly chronicles</h2></div>${months.map(([k,t])=>`<article class="card saga"><div class="small mute" style="font-weight:900">${monthName(k)}</div><h3>${esc(t.title)}</h3><p>${esc(t.text)}</p></article>`).join('')}`:''}`;
+ }
+ if(ui.jt=='day'){
+  const t=today(),lg=S.log[t]||{},past=Object.entries(S.log).filter(([k,l])=>k!=t&&(l.note||l.mood!=null)).sort((a,b)=>a[0]<b[0]?1:-1);
+  return tabs+intro('Write about your day in your own words. The bard can turn any day into a short tale — and your days feed the weekly and monthly tales.')+
+  `<div class="card"><h3 style="font-size:19px">${fmt(new Date(),{weekday:'long',month:'long',day:'numeric'})}</h3>
+  <div class="moods">${MOODS.map((n,i)=>`<button data-act="mood" data-v="${i}" class="${lg.mood===i?'on':''}" aria-pressed="${lg.mood===i}">${face(i)}${n}</button>`).join('')}</div>
+  <textarea id="note" style="min-height:140px" placeholder="What did I do today? What was hard, what went well, what did I learn?">${esc(lg.note||'')}</textarea>
+  <div class="row end" style="margin-top:8px"><button class="pri" data-act="saveNote">Save my reflection</button></div>
+  ${lg.note?taleBlock(S.tales.day[t],'day',t,true):''}</div>
+  ${past.map(([k,l])=>`<article class="card saga"><div class="row sb"><span class="small mute" style="font-weight:900">${fmt(parse(k),{weekday:'long',month:'short',day:'numeric'})}${l.mood!=null?' · '+MOODS[l.mood]:''}</span><button class="link" data-act="editDay" data-v="${k}" style="padding:0">Edit</button></div>
+  ${l.note?`<div class="mine">${esc(l.note)}</div>`:''}${taleBlock(S.tales.day[k],'day',k,!!l.note)}</article>`).join('')}`;
+ }
+ const wk=ui.jt=='week',key=jKey(),R=S.reviews[ui.jt][key]||{},F=RQ[ui.jt].map(([k,q])=>[k,q+'?']);
+ const label=wk?`Week of ${weekLabel(key)}`:monthName(key),isNow=wk?key==wkey(new Date()):key==mkey(new Date());
+ const days=wk?notesIn(weekDates(key)):notesIn(daysOfMonth(key));
+ const list=wk?S.wgoals.filter(w=>w.week==key&&goalOfW(w)).map(w=>[`${goalOfW(w).title}${w.title?' — '+w.title:''}`,units(w)]):S.mgoals.filter(m=>m.month==key&&goal(m.goal)).map(m=>[`${goal(m.goal).title}${m.title?' — '+m.title:''}`,mUnits(m)]);
+ return tabs+intro(wk?'Review your week in your own words. The bard then retells the whole week — your daily reflections plus this review — as one tale.':'Review your month. The bard retells it from this review, your weekly reviews and your days.')+
+ `<div class="card nav3"><button data-act="jshift" data-v="-1" aria-label="Previous">‹</button><b>${label}</b><button data-act="jshift" data-v="1" aria-label="Next" ${isNow?'disabled style="opacity:.4"':''}>›</button></div>
+ <div class="card"><h3 style="font-size:19px">My ${wk?'weekly':'monthly'} review</h3>
+ ${R.got?'':`<p class="small mute" style="margin:4px 0 0">Earn ${wk?30:60} XP for your first save.</p>`}
+ ${list.length?`<details class="ref" style="margin:10px 0"><summary>How the ${wk?'week':'month'} went</summary>${list.map(([n,u])=>`<div style="margin:8px 0"><b>${esc(n)}</b>${barH(u)}</div>`).join('')}</details>`:''}
+ ${days.length?`<details class="ref" style="margin:10px 0"><summary>My daily reflections (${days.length})</summary>${days.map(d=>`<p><b>${esc(d.day)}</b>${d.mood?' · '+d.mood:''}<br>${esc(d.wrote||'')}</p>`).join('')}</details>`:''}
+ ${F.map(([k,q])=>`<div class="fld"><label for="r-${k}">${q}</label><textarea id="r-${k}">${esc(R[k]||'')}</textarea></div>`).join('')}
+ <div class="row end"><button class="pri" data-act="saveReview">Save review</button></div></div>
+ <article class="card saga tale">${taleBlock(S.tales[ui.jt][key],ui.jt,key,hasWriting(ui.jt,key))}</article>`;
+}
+function vOnboard(){
+ const sug=['Discipline','Focus','Consistency','Knowledge','Fitness','Mindset','Resilience','Skills'];
+ return `<div class="card"><h2 style="font-size:26px;margin-bottom:6px">Create your hero</h2><p class="mute" style="margin:0 0 12px">Your real goals become the adventure: weeks are bosses, months are dungeons, milestones are castles.</p>
+ <form data-form="onboard"><div class="fld"><label for="ob-name">Hero name</label><input id="ob-name" required maxlength="30" placeholder="Your name or a hero name"></div>
+ <div class="fld"><label>Class</label><div class="seg">${Object.entries(CLASSES).map(([k,C],i)=>`<label><input type="radio" name="cls" value="${k}" ${i==0?'checked':''}>${C.n}</label>`).join('')}</div></div>
+ <div class="fld"><label for="ob-custom">Your life stats</label><input id="ob-custom" placeholder="Type your own, separated by commas"><div class="hint">Or tap to add some ideas:</div><div class="pick">${sug.map(s=>`<label><input type="checkbox" name="st" value="${s}">${s}</label>`).join('')}</div></div>
+ <div class="row end"><button type="button" class="ghost" data-act="sample">Try a sample adventure</button><button class="pri">Begin adventure</button></div></form></div>`;
+}
+function render(){
+ if(!S)return;
+ const ob=!S.hero.name;
+ $('#bn').hidden=ob;
+ renderTop();
+ document.querySelectorAll('#bn button').forEach(b=>b.classList.toggle('on',b.dataset.v==ui.tab));
+ $('#main').innerHTML=ob?vOnboard():({today:vToday,plan:vPlan,hero:vHero,shop:vShop,journal:vJournal}[ui.tab]||vToday)();
+ const lm=$('#lmap');if(lm){lm.style.scrollBehavior='auto';lm.scrollTop=(+lm.dataset.cur)-lm.clientHeight/2;lm.style.scrollBehavior=''}
+}
+function daysLeft(g){return g.deadline?Math.round((parse(g.deadline)-parse(today()))/864e5):null}
+function vPlan(){
+ if(ui.form)return vGoalForm(goal(ui.form.id));
+ const g=goal(ui.goal);
+ if(g&&ui.month)return vMonth(g,ui.month);
+ if(g)return vGoal(g);
+ return `<div class="sec"><h2>Long-term goals</h2><button class="pri" data-act="newGoal">+ New goal</button></div>
+ <p class="small mute" style="margin:-4px 2px 12px">Each goal holds its months, each month its weeks, and each week its daily tasks and habits.</p>
+ ${S.goals.length?'':'<div class="card empty"><h3>No goals yet</h3><p class="mute">Add a long-term goal: what it means, your action plan and the milestones you need to reach.</p></div>'}
+ ${S.goals.map(g=>{const s=stat(g.stat),dl=daysLeft(g),cur=mgFor(g.id,mkey(new Date()));return `<button class="card" style="display:block;width:100%;text-align:left" data-act="goal" data-id="${g.id}">
+ <div class="meta"><span class="tag"><i class="dot" style="background:${s?.color||'#999'}"></i>${esc(s?.name||'No stat')}</span>${dl!=null?`<span>${dl>=0?dl+' days left':'Past deadline'}</span>`:''}${g.reqs.length?`<span>${g.reqs.filter(r=>r.done).length}/${g.reqs.length} milestones</span>`:''}</div>
+ <h3 style="font-size:21px;margin:6px 0">${esc(g.title)}</h3>
+ <div class="small mute" style="margin-bottom:6px">This month: ${cur?.title?esc(cur.title):'not planned yet'}</div>${barH(gUnits(g),s?.color)}</button>`}).join('')}`;
+}
+function vGoal(g){
+ const s=stat(g.stat),dl=daysLeft(g),cm=mkey(new Date());
+ return `<div class="crumb"><button data-act="toGoals">Goals</button><span>›</span><span style="color:var(--ink)">${esc(g.title)}</span></div>
+ <div class="sec" style="margin-top:4px"><h2>The dungeon climb</h2><span class="small mute">Level by level</span></div>${levelMap(g)}<p class="small mute" style="margin:8px 4px 14px">Each month is a floor, each week a level with its boss, and every floor ends with a dungeon lord. Stars show how much of that week you finished. Tap a level to plan it.</p>
+ <div class="card epic"><div class="row sb"><span class="small" style="font-weight:800">${esc(s?.name||'No stat')}${dl!=null?` · ${dl>=0?dl+' days left':'past deadline'}`:''}</span><button class="ghost" data-act="editGoal" data-id="${g.id}">Edit</button></div>
+ <h2>${esc(g.title)}</h2>
+ ${g.def?`<div class="lbl">Definition</div><div style="white-space:pre-wrap">${esc(g.def)}</div>`:''}
+ ${g.plan?`<div class="lbl">Action plan</div><div style="white-space:pre-wrap">${esc(g.plan)}</div>`:''}
+ ${g.deadline?`<div class="lbl">Deadline</div><div>${fmt(parse(g.deadline),{month:'long',day:'numeric',year:'numeric'})}</div>`:''}
+ <div style="margin-top:12px">${barH(gUnits(g)).replace('class="pc"','class="pc" style="color:#fff"')}</div></div>
+ <div class="sec"><h2>Required milestones</h2></div>
+ <div class="card">${g.reqs.map(r=>`<div class="req ${r.done?'done':''}"><button class="ck" data-act="req" data-g="${g.id}" data-id="${r.id}" aria-label="${r.done?'Undo':'Reach'} ${esc(r.text)}">${IC.check}</button><div class="qt">${esc(r.text)}</div><button class="x" data-act="delReq" data-g="${g.id}" data-id="${r.id}" aria-label="Remove">${IC.x}</button></div>`).join('')}
+ <form class="add" data-form="addReq" data-g="${g.id}" style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:6px"><input placeholder="Add another milestone" aria-label="New milestone"><button class="ghost">Add</button></form>
+ <div class="hint">Each milestone is a castle on the way to the final boss (+100 XP). Capture them all to face it.</div></div>
+ <div class="sec"><h2>Months</h2></div>
+ <div class="card">${goalMonths(g).map(k=>{const m=mgFor(g.id,k),u=m?mUnits(m):{t:0,d:0};return `<button class="mrow" data-act="openM" data-g="${g.id}" data-m="${k}"><div><b>${monthName(k)}</b> ${k==cm?'<span class="now">Now</span>':''}<div class="small mute">${m?.title?esc(m.title)+` · ${weeksOfMonth(k).filter(wk=>S.wgoals.some(w=>w.mg==m.id&&w.week==wk&&itemsOfW(w).length)).length} of ${weeksOfMonth(k).length} weeks planned`:'Not planned yet — tap to plan'}</div>${m?.actions?.length?`<div class="meta">${m.actions.map(a=>`<span>${esc(a.text)} ${actCount(m,a)}/${a.target}</span>`).join('')}</div>`:''}</div><span class="go">›</span>${u.t?`<div class="bar"><i style="width:${pct(u)*100}%;background:${s?.color||'var(--blue)'}"></i></div>`:''}</button>`}).join('')}</div>`;
+}
+const actRow=(a={})=>`<div class="arow"><input type="hidden" name="ai" value="${a.id||''}"><input name="at" aria-label="Action" placeholder="e.g. Study session" value="${esc(a.text)}"><input name="an" type="number" min="1" inputmode="numeric" aria-label="Times this month" placeholder="Times" value="${a.target||''}"><button type="button" class="x" data-act="rmAct" aria-label="Remove action">${IC.x}</button></div>`;
+function monthCard(g,mk,m,s){
+ if(!m?.title||ui.editM==mk){
+  const acts=m?.actions?.length?m.actions:[{},{}];
+  return `<form class="card" data-form="monthForm" data-g="${g.id}" data-m="${mk}"><h3 style="font-size:21px">${m?.title?'Edit':'Plan'} ${fmt(parse(mk),{month:'long'})}</h3>
+  ${fld('f-mt','Monthly goal',`<input id="f-mt" name="t" required maxlength="80" placeholder="e.g. Build a daily Arabic study routine" value="${esc(m?.title)}">`,'One step toward the long-term goal that you can finish this month.')}
+  ${fld('f-mp','Action plan for this month',`<textarea id="f-mp" name="p" placeholder="How you’ll move toward the big goal this month">${esc(m?.plan)}</textarea>`)}
+  <div class="fld"><label>Actions — how many times this month</label><div id="actList">${acts.map(actRow).join('')}</div>
+  <button type="button" class="ghost" data-act="addAct" style="margin-top:2px">+ Add action</button>
+  <div class="hint">Link the week’s tasks and habits to these actions. Every check-off counts toward the target.</div></div>
+  <div class="row end">${m?.title?'<button type="button" class="ghost" data-act="cancelM">Cancel</button>':''}<button class="pri">Save month plan</button></div></form>`;
+ }
+ return `<div class="card"><div class="row sb"><span class="small" style="font-weight:800;color:var(--mute)">Monthly goal</span><button class="link" data-act="editM" data-m="${mk}">Edit</button></div>
+ <h3 style="font-size:22px;margin:4px 0">${esc(m.title)}</h3>
+ ${m.plan?`<div class="lbl" style="color:var(--mute)">Action plan</div><div style="white-space:pre-wrap">${esc(m.plan)}</div>`:''}
+ ${m.actions.length?`<div class="lbl" style="color:var(--mute);margin-top:12px">Times performed this month</div>${m.actions.map(a=>`<div class="act"><div class="row"><span>${esc(a.text)}</span></div>${barH({d:actCount(m,a),t:a.target},s?.color,false,'times')}</div>`).join('')}`:''}
+ <div style="margin-top:12px"><div class="lbl" style="color:var(--mute)">All of this month’s steps</div>${barH(mUnits(m),s?.color)}</div>${dungeonMini(m)}</div>`;
+}
+function saveMonthForm(f){
+ const fd=new FormData(f),g=goal(f.dataset.g),mm=ensureM(g.id,f.dataset.m),ids=fd.getAll('ai'),ts=fd.getAll('at'),ns=fd.getAll('an');
+ mm.title=fd.get('t').trim();mm.plan=fd.get('p').trim();
+ mm.actions=ts.map((x,i)=>({id:ids[i]||uid(),text:x.trim(),target:Math.max(1,+ns[i]||1)})).filter(a=>a.text);
+ const keep=new Set(mm.actions.map(a=>a.id));for(const it of wgsOfM(mm).flatMap(itemsOfW))if(it.action&&!keep.has(it.action))it.action='';
+ ui.editM=null;toast('Month plan saved — now plan the weeks');commit();
+ setTimeout(()=>document.querySelector('.wkc .now')?.closest('.wkc')?.scrollIntoView({behavior:'smooth',block:'start'}),100);
+}
+function vMonth(g,mk){
+ const s=stat(g.stat),m=mgFor(g.id,mk),t=today(),cw=wkey(new Date());
+ const wks=[...new Set(weeksOfMonth(mk).concat(m?wgsOfM(m).map(w=>w.week):[]))].sort();
+ const prevM=mkey(new Date(parse(mk).getFullYear(),parse(mk).getMonth()-1,1)),nextM=mkey(new Date(parse(mk).getFullYear(),parse(mk).getMonth()+1,1));
+ return `<div class="crumb"><button data-act="toGoals">Goals</button><span>›</span><button data-act="goal" data-id="${g.id}">${esc(g.title)}</button><span>›</span><span style="color:var(--ink)">${fmt(parse(mk),{month:'long'})}</span></div>
+ <div class="card nav3"><button data-act="openM" data-g="${g.id}" data-m="${prevM}" aria-label="Previous month">‹</button><b>${monthName(mk)}</b><button data-act="openM" data-g="${g.id}" data-m="${nextM}" aria-label="Next month">›</button></div>
+ ${g.plan?`<details class="ref"><summary>Big goal action plan</summary><p>${esc(g.plan)}</p></details>`:''}
+ ${monthCard(g,mk,m,s)}
+ <div class="sec"><h2>Weekly planning</h2></div>
+ ${wks.map(k=>{const w=m&&S.wgoals.find(x=>x.mg==m.id&&x.week==k),its=w?itemsOfW(w):[],dates=weekDates(k);
+  return `<div class="card wkc"><div class="row sb"><h3>Week of ${weekLabel(k)}</h3>${k==cw?'<span class="now">This week</span>':''}</div>
+  ${w&&its.length?miniBoss(w):''}<button class="tgt" data-act="editW" data-g="${g.id}" data-m="${mk}" data-w="${k}"><small>Weekly goal · tap to edit</small>${w?.title?esc(w.title):'<span class="mute">What will this week achieve?</span>'}${w?.plan?`<span class="small mute" style="display:block;font-weight:600">${esc(w.plan)}</span>`:''}</button>
+  ${its.length?barH(units(w),s?.color):''}
+  ${its.map(it=>{const a=m.actions.find(x=>x.id==it.action);return `<div class="it2"><button class="qt" data-act="editI" data-id="${it.id}">${esc(it.text)}<span class="meta" style="display:flex">${it.kind=='habit'?'Habit':'Task'} · +${it.xp} XP${a?` · counts toward ${esc(a.text)}`:''} · tap to edit</span></button>
+   <div class="dch">${dates.map(dk=>{const on=it.dates.includes(dk),dn=dk in it.done,dd=parse(dk);return `<button class="dc ${dn?'dn':on?'on':''} ${dk==t?'td':''}" data-act="dayT" data-id="${it.id}" data-date="${dk}" aria-pressed="${on}" aria-label="${fmt(dd,{weekday:'long'})}${dn?', done':''}">${DAYS[dd.getDay()].slice(0,2)}<br>${dd.getDate()}</button>`}).join('')}</div></div>`}).join('')}
+  <div class="row" style="margin-top:10px"><button class="ghost" data-act="newI" data-k="task" data-g="${g.id}" data-m="${mk}" data-w="${k}">+ Task</button><button class="ghost" data-act="newI" data-k="habit" data-g="${g.id}" data-m="${mk}" data-w="${k}">+ Habit</button>${!its.length&&prevWeekOf(g,k)?`<button class="link" data-act="copyPrev" data-g="${g.id}" data-m="${mk}" data-w="${k}">Copy last week</button>`:''}</div>
+  ${its.length?'<div class="hint">Tap the days to move or add them. Green days are done.</div>':''}</div>`}).join('')}`;
+}
+function prevWeekOf(g,k){const pk=dkey(addDays(parse(k),-7));return S.wgoals.find(w=>w.week==pk&&mg(w.mg)?.goal==g.id&&itemsOfW(w).length)}
+
+
+/* =========================================================
+   UI helpers: toasts, pops, modal queue
+   ========================================================= */
+let tT;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,2600)}
+function pop(el,txt,cls='',dy=0){if(!el?.isConnected)return;const r=el.getBoundingClientRect(),p=document.createElement('div');p.className='pop '+cls;p.textContent=txt;p.style.left=(r.left+r.width/2-30)+'px';p.style.top=(r.top-10-dy)+'px';document.body.appendChild(p);setTimeout(()=>p.remove(),950)}
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(let i=0;i<40;i++){const c=document.createElement('i');c.className='cf';c.style.left=Math.random()*100+'vw';c.style.background=['#3b6ef5','#e5484d','#19b47e','#f2b53a','#a855f7'][i%5];c.style.animationDelay=Math.random()*.5+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),2300)}}
+const Q=[];let sheetOpen=false;
+function queue(fn){Q.push(fn);if(!sheetOpen)setTimeout(nextSheet,450)}
+function nextSheet(){if(sheetOpen||!Q.length)return;Q.shift()()}
+function sheet(title,body,ok,label='Save',cancel='Cancel'){
+ sheetOpen=true;
+ $('#sheet').innerHTML=`<form class="sh"><h3>${title}</h3>${body}<div class="row end" style="margin-top:14px">${cancel?`<button type="button" class="ghost" data-act="close">${cancel}</button>`:''}<button class="pri">${label}</button></div></form>`;
+ $('#veil').hidden=false;
+ const f=$('#sheet form');
+ f.onsubmit=e=>{e.preventDefault();if(ok(new FormData(f),f)!==false){closeSheet();commit()}};
+ setTimeout(()=>f.querySelector('input:not([type=checkbox]):not([type=radio]):not([readonly]),textarea:not([readonly])')?.focus(),50);
+}
+function closeSheet(){$('#veil').hidden=true;$('#sheet').innerHTML='';sheetOpen=false;setTimeout(nextSheet,300)}
+function lootSheet(it,title,sub,art){
+ if(!it){sheet(esc(title),`<div class="loot">${art||''}</div><p style="text-align:center">${esc(sub)}</p>`,()=>{},'Onward','');confetti();return}
+ const R=RAR[it.rar];confetti();
+ sheet(esc(title),`${art?`<div class="loot" style="display:flex;justify-content:center;margin:6px 0">${art}</div>`:''}<p class="small mute" style="text-align:center;margin:4px 0">${esc(sub)}</p>
+ <div class="loot" style="display:flex;justify-content:center;align-items:flex-end;gap:16px;margin:8px 0">${spr('chest_full_open',4,{dur:.6,style:'animation-iteration-count:1;animation-fill-mode:forwards'})}<div style="width:120px">${itemBox(it,4)}</div></div>
+ <p style="text-align:center;margin:0"><b style="font-family:Cinzel,serif;font-size:18px;color:${R.c}">${esc(it.name)}</b><br><span class="rar" style="color:${R.c}">${R.n} ${SLOTS.find(s=>s[0]==it.slot)[1]}</span></p>
+ <div style="display:flex;justify-content:center;margin-top:6px">${statLine(it.st)}</div>${S.hero.eq[it.slot]?`<p class="small mute" style="text-align:center">Replaces ${esc(inv(S.hero.eq[it.slot])?.name)} (${statLine(inv(S.hero.eq[it.slot])?.st||{}).replace(/<[^>]+>/g,' ').trim()})</p>`:''}`,
+ ()=>{S.hero.eq[it.slot]=it.id;toast(`${it.name} equipped`)},'Equip now','Keep in bag');
+}
+const fld=(id,label,inp,hint='')=>`<div class="fld"><label for="${id}">${label}</label>${inp}${hint?`<div class="hint">${hint}</div>`:''}</div>`;
+const statSel=v=>`<select id="f-stat" name="stat">${S.stats.map(s=>`<option value="${s.id}" ${s.id==v?'selected':''}>${esc(s.name)}</option>`).join('')}<option value="" ${v?'':'selected'}>None</option></select>`;
+const sizeSeg=v=>`<div class="fld"><label>Size</label><div class="seg">${Object.entries(SIZES).map(([x,n])=>`<label><input type="radio" name="xp" value="${x}" ${x==v?'checked':''}>${n} · ${x} XP</label>`).join('')}</div></div>`;
+const dayPick=(wk,sel)=>`<div class="fld"><label>Days</label><div class="days">${weekDates(wk).map(k=>{const d=parse(k);return `<label><input type="checkbox" name="d" value="${k}" ${sel.includes(k)?'checked':''}>${DAYS[d.getDay()].slice(0,2)}<br>${d.getDate()}</label>`}).join('')}</div><div class="hint">Pick one day or several. You can change them any time.</div></div>`;
+const actSel=(m,v)=>`<select id="f-a" name="a"><option value="">Not linked</option>${(m?.actions||[]).map(a=>`<option value="${a.id}" ${a.id==v?'selected':''}>${esc(a.text)} (× ${a.target})</option>`).join('')}</select>`;
+function commit(){prep();settle();checkAch();save();render()}
+function unDone(it,k){lose(it.done[k]||0,goalOfW(wg(it.wg))?.stat);delete it.done[k];unhit(it,k)}
+function miniBoss(w){const B=bossOf(w),max=bossMax(w),left=Math.max(0,max-bossDealt(w));return `<div class="mini" data-boss="${w.id}"><div class="pit">${monHTML(B.k,3,{tier:w.tier||1,dead:!!w.defeated})}</div><div><b>${B.n} · Lv ${w.tier||1}</b><div class="hpb" style="margin-top:4px"><i style="width:${left/max*100}%"></i></div><div class="small" style="font-weight:800;margin-top:2px">${w.defeated?'Defeated':w.resolved?'Escaped':`${left} / ${max} HP`}</div></div></div>`}
+function dungeonMini(m){const B=LORDS[hash(m.id)%LORDS.length],u=mUnits(m);if(!u.t&&!m.actions.length)return '';const p=m.actions.length?m.actions.reduce((a,x)=>a+Math.min(1,actCount(m,x)/x.target),0)/m.actions.length:pct(u);return `<div class="mini" style="margin-top:12px"><div class="pit">${monHTML(B.k,2,{tier:4,dead:!!m.bonus})}</div><div><b>Floor boss: ${B.n}</b><div class="hpb" style="margin-top:4px"><i style="width:${(1-p)*100}%"></i></div><div class="small" style="font-weight:800;margin-top:2px">${m.bonus?'Defeated — dungeon cleared':`Hit every monthly target to defeat it · ${Math.round(p*100)}%`}</div></div></div>`}
+
+/* =========================================================
+   Actions
+   ========================================================= */
+const A={
+ tab(d){ui.tab=d.v;ui.form=null;render();scrollTo(0,0)},
+ st(d){ui.st=d.v;render()},
+ slot(d){ui.slot=d.v;render()},
+ toGoals(){ui.form=null;ui.goal=null;ui.month=null;render();scrollTo(0,0)},
+ goal(d){ui.tab='plan';ui.form=null;ui.goal=d.id;ui.month=null;render();scrollTo(0,0)},
+ openM(d){ui.editM=null;ui.tab='plan';ui.goal=d.g;ui.month=d.m;render();scrollTo(0,0)},
+ close(){closeSheet()},
+ jt(d){ui.jt=d.v;render()},
+ dayT(d){
+  const it=S.items.find(i=>i.id==d.id),k=d.date;
+  if(k in it.done){toast('That day is already done. Undo it on the Today tab first.');return}
+  if(it.dates.includes(k)){if(it.dates.length==1){toast('Keep at least one day — or remove the item');return}it.dates=it.dates.filter(x=>x!=k)}
+  else it.dates=[...it.dates,k].sort();
+  commit();
+ },
+ req(d,el){const g=goal(d.g),r=g.reqs.find(x=>x.id==d.id);
+  if(r.done){unbonus(r.got||0,g.stat);r.done=null;r.got=0}else{r.done=today();r.got=100;bonus(100,g.stat,el);toast(`Milestone reached: ${r.text}`);confetti()}commit()},
+ delReq(d){const g=goal(d.g),r=g.reqs.find(x=>x.id==d.id);sheet('Remove milestone?',`<p>“${esc(r.text)}” will be removed.</p>`,()=>{g.reqs=g.reqs.filter(x=>x.id!=d.id)},'Remove')},
+ newGoal(){ui.tab='plan';ui.form={id:null};render();scrollTo(0,0);setTimeout(()=>$('#f-g')?.focus(),50)},
+ editGoal(d){ui.tab='plan';ui.form={id:d.id};render();scrollTo(0,0)},
+ cancelForm(){ui.form=null;render();scrollTo(0,0)},
+ addMs(){$('#msList').insertAdjacentHTML('beforeend',msRow());const i=$('#msList').lastElementChild.querySelector('input[name=ms]');i.focus()},
+ rmMs(d,el){const r=el.closest('.msr');if($('#msList').children.length>1)r.remove();else r.querySelector('input[name=ms]').value=''},
+ editM(d){ui.editM=d.m;render()},
+ cancelM(){ui.editM=null;render()},
+ addAct(){$('#actList').insertAdjacentHTML('beforeend',actRow());$('#actList').lastElementChild.querySelector('input[name=at]').focus()},
+ rmAct(d,el){const r=el.closest('.arow');if($('#actList').children.length>1)r.remove();else r.querySelectorAll('input:not([type=hidden])').forEach(i=>i.value='')},
+ editW(d){
+  const g=goal(d.g),m=mgFor(g.id,d.m),w=m&&S.wgoals.find(x=>x.mg==m.id&&x.week==d.w);
+  sheet(`Week of ${weekLabel(d.w)}`,fld('f-t','Weekly goal',`<input id="f-t" name="t" maxlength="80" placeholder="e.g. Study Arabic: 10 sessions" value="${esc(w?.title)}">`)+
+  fld('f-p','Plan for the week',`<textarea id="f-p" name="p" placeholder="Optional notes: focus, when, what done looks like">${esc(w?.plan)}</textarea>`),
+  fd=>{const ww=ensureW(ensureM(g.id,d.m),d.w);ww.title=fd.get('t').trim();ww.plan=fd.get('p').trim()});
+ },
+ newI(d){
+  const g=goal(d.g),m=mgFor(g.id,d.m),h=d.k=='habit',dates=weekDates(d.w),t=today(),def=h?dates:[dates.includes(t)?t:dates.find(k=>k>t)||dates[0]];
+  sheet(h?'New habit':'New task',fld('f-x',h?'Habit':'Task',`<input id="f-x" name="x" required maxlength="90" placeholder="${h?'e.g. 15 minutes of vocabulary':'e.g. Learn letters 1–7'}">`)+
+  dayPick(d.w,def)+fld('f-a','Counts toward',actSel(m,''),m?.actions.length?'':'Add monthly actions in the month plan to link this.')+sizeSeg(h?10:20),
+  fd=>{const ds=fd.getAll('d');if(!ds.length){toast('Pick at least one day');return false}
+   const w=ensureW(ensureM(g.id,d.m),d.w),id=uid();S.items.push({id,chain:id,wg:w.id,kind:h?'habit':'task',text:fd.get('x').trim(),dates:ds.sort(),done:{},xp:+fd.get('xp'),action:fd.get('a')||''})},'Add');
+ },
+ editI(d){
+  const it=S.items.find(i=>i.id==d.id),w=wg(it.wg),m=mg(w.mg),g=goal(m.goal);
+  const wks=[...new Set(weeksOfMonth(m.month).concat([w.week]))].sort();
+  sheet(`Edit ${it.kind}`,fld('f-x','Name',`<input id="f-x" name="x" required maxlength="90" value="${esc(it.text)}">`)+
+  `<div class="fld"><label>Type</label><div class="seg"><label><input type="radio" name="k" value="task" ${it.kind=='task'?'checked':''}>Task</label><label><input type="radio" name="k" value="habit" ${it.kind=='habit'?'checked':''}>Habit</label></div></div>`+
+  fld('f-wk','Week',`<select id="f-wk" name="wk">${wks.map(k=>`<option value="${k}" ${k==w.week?'selected':''}>Week of ${weekLabel(k)}</option>`).join('')}</select>`,'Moving to another week keeps the same weekdays.')+
+  dayPick(w.week,it.dates)+fld('f-a','Counts toward',actSel(m,it.action))+sizeSeg(it.xp)+
+  `<button type="button" class="link" style="color:var(--coral)" data-act="delI" data-id="${it.id}">Remove this ${it.kind}</button>`,
+  fd=>{let ds=fd.getAll('d').sort();if(!ds.length){toast('Pick at least one day');return false}
+   const nk=fd.get('wk');
+   if(nk!=w.week){const shift=Math.round((parse(nk)-parse(w.week))/864e5);ds=ds.map(k=>dkey(addDays(parse(k),shift)));it.wg=ensureW(m,nk).id}
+   for(const k of Object.keys(it.done))if(!ds.includes(k)){unDone(it,k)}
+   Object.assign(it,{text:fd.get('x').trim(),kind:fd.get('k'),dates:ds,action:fd.get('a')||'',xp:+fd.get('xp')})});
+ },
+ delI(d){const it=S.items.find(i=>i.id==d.id);sheet('Remove this?',`<p>“${esc(it.text)}” will be removed from the week. XP you already earned stays.</p>`,()=>{S.items=S.items.filter(i=>i.id!=d.id)},'Remove')},
+ copyPrev(d){
+  const g=goal(d.g),p=prevWeekOf(g,d.w),w=ensureW(ensureM(g.id,d.m),d.w),m=mg(w.mg),pm=mg(p.mg);
+  w.title=w.title||p.title;w.plan=w.plan||p.plan;
+  for(const it of itemsOfW(p)){const pa=pm.actions.find(a=>a.id==it.action),na=pa&&m.actions.find(a=>a.text==pa.text);
+   S.items.push({...it,id:uid(),wg:w.id,dates:it.dates.map(k=>dkey(addDays(parse(k),7))),done:{},action:na?.id||''})}
+  toast('Copied last week’s plan');commit();
+ },
+
+ check(d,el){
+  const it=S.items.find(i=>i.id==d.id),k=d.date;
+  if(k>today())return;
+  if(k in it.done)unDone(it,k);
+  else{it.done[k]=gain(it.xp+(it.kind=='habit'?Math.min(hStreak(it),10)*2:0),goalOfW(wg(it.wg))?.stat,el);hit(it,k,el);maybeDrop(it,k)}
+  commit();
+ },
+ mood(d){L(today()).mood=+d.v;const n=$('#note')?.value;if(n!=null)L(today()).note=n;commit()},
+ saveNote(d,el){const t=L(today());t.note=$('#note').value.trim();if(!t.rx&&(t.note||t.mood!=null)){t.rx=1;bonus(10,null,el);S.hero.hp=Math.min(maxHP(),S.hero.hp+10)}toast('Reflection saved — the bard can retell it on the Saga tab');commit()},
+ newStat(){statSheet()},
+ editStat(d){statSheet(stat(d.id))},
+ look(d){S.hero.look[d.k]=+d.v;commit()},
+ cls(d){S.hero.look.cls=d.v;toast(`You are now a ${CLASSES[d.v].n}`);commit()},
+ goBag(){ui.tab='shop';ui.st='bag';render();scrollTo(0,0)},
+ pickSlot(d){ui.tab='shop';ui.st='bag';ui.slot=d.v;render();scrollTo(0,0)},
+ equip(d){const it=inv(d.id);S.hero.eq[it.slot]=it.id;toast(`${it.name} equipped`);commit()},
+ unequip(d){delete S.hero.eq[d.v];commit()},
+ sell(d){const it=inv(d.id),p=Math.round(itemPrice(it)*.35);sheet('Sell this item?',`<p><b style="color:${RAR[it.rar].c}">${esc(it.name)}</b> sells for ${p} coins.</p>`,()=>{S.inv=S.inv.filter(x=>x.id!=it.id);for(const[k,v]of Object.entries(S.hero.eq))if(v==it.id)delete S.hero.eq[k];S.hero.coins+=p},'Sell')},
+ buy(d){const it=S.shop.stock.find(x=>x.id==d.id),p=itemPrice(it);if(S.hero.coins<p)return;
+  sheet(`Buy ${esc(it.name)}?`,`<div style="width:130px;margin:8px auto">${itemBox(it,4)}</div><div style="display:flex;justify-content:center">${statLine(it.st)}</div><p style="text-align:center">Costs <b>${p}</b> coins. You’ll have ${S.hero.coins-p} left.</p>`,()=>{S.hero.coins-=p;S.inv.push({...it});S.hero.eq[it.slot]=it.id;feed(`Bought ${it.name} from the merchant.`);toast(`${it.name} equipped!`);confetti()},'Buy and equip')},
+ hatch(){hatchSheet()},
+ renamePet(){sheet('Rename companion',fld('f-n','Name',`<input id="f-n" name="n" required maxlength="20" value="${esc(S.comp.name)}">`),fd=>{S.comp.name=fd.get('n').trim()})},
+ tell(d,el){tell(d.k,d.v,el)},
+ jshift(d){if(ui.jt=='week')ui.jw=(ui.jw||0)+ +d.v;else ui.jm=(ui.jm||0)+ +d.v;render()},
+ editDay(d){const l=S.log[d.v]||{};sheet(`${fmt(parse(d.v),{weekday:'long',month:'short',day:'numeric'})}`,`<div class="fld"><label>Mood</label><div class="seg">${MOODS.map((n,i)=>`<label><input type="radio" name="m" value="${i}" ${l.mood===i?'checked':''}>${n}</label>`).join('')}</div></div>`+fld('f-dn','My reflection',`<textarea id="f-dn" name="n" style="min-height:160px">${esc(l.note||'')}</textarea>`),fd=>{const x=L(d.v);x.note=fd.get('n').trim();if(fd.get('m')!=null)x.mood=+fd.get('m')})},
+ sex(d){S.hero.look.sex=d.v;commit()},
+ newReward(){sheet('New reward',fld('f-r','Reward','<input id="f-r" name="r" required maxlength="60" placeholder="e.g. Movie night">')+fld('f-c','Cost in coins','<input id="f-c" name="c" type="number" min="1" value="50" required>'),fd=>{S.rewards.push({id:uid(),name:fd.get('r').trim(),cost:+fd.get('c')})},'Add')},
+ claim(d){const r=S.rewards.find(x=>x.id==d.id);if(S.hero.coins<r.cost)return;S.hero.coins-=r.cost;S.buys.push({name:r.name,date:today()});toast(`Enjoy: ${r.name}`);confetti();commit()},
+ delReward(d){S.rewards=S.rewards.filter(r=>r.id!=d.id);commit()},
+ saveReview(d,el){
+  const wk=ui.jt=='week',key=jKey(),R=S.reviews[ui.jt][key]??={};
+  for(const k of['good','change','next'])R[k]=$('#r-'+k).value.trim();
+  if(!R.got&&(R.good||R.change||R.next)){R.got=1;bonus(wk?30:60,null,el)}
+  toast('Review saved');commit();
+ },
+ rename(){sheet('Rename hero',fld('f-n','Name',`<input id="f-n" name="n" required maxlength="30" value="${esc(S.hero.name)}">`),fd=>{S.hero.name=fd.get('n').trim()})},
+ weekStart(){sheet('Change week start?',`<p>New weeks will start on ${S.weekStart?'Sunday':'Monday'}. Weeks you already planned keep their dates.</p>`,()=>{S.weekStart=S.weekStart?0:1},'Change')},
+ async backup(){const j=JSON.stringify(S);if(!self.claude){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download='questlog-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();toast('Backup file saved to your downloads');return}try{await navigator.clipboard.writeText(j);toast('Backup copied to clipboard')}catch(e){sheet('Your backup','<p class="small mute">Copy all of this text and keep it somewhere safe.</p><textarea readonly style="min-height:200px">'+esc(j)+'</textarea>',()=>{},'Done')}},
+ restore(){sheet('Restore a backup','<p class="small mute">Choose a backup file, or paste a backup copied from the Claude version. It replaces everything in the app.</p><input type="file" accept=".json,application/json,text/plain" style="margin-bottom:8px" onchange="this.files[0]&&this.files[0].text().then(t=>{document.getElementById(\'f-b\').value=t})"><textarea id="f-b" name="b" required style="min-height:160px"></textarea>',fd=>{try{const o=JSON.parse(fd.get('b'));if(!o.hero||!o.goals)throw 0;S=migrate(o);toast('Backup restored')}catch(e){toast('That doesn’t look like a Quest Log backup');return false}},'Restore')},
+ reset(){sheet('Start over?','<p>This erases your hero, plans, gear, XP and saga. Copy a backup first if you might want them back.</p>',()=>{S=blank();ui.tab='today';ui.goal=null;ui.month=null},'Erase everything')},
+ sample(){const n=$('#ob-name').value.trim()||'Hero';S=sampleData(n);S.hero.look.cls=document.querySelector('input[name=cls]:checked')?.value||'warrior';ui.tab='today';commit();toast('Sample adventure loaded — edit or delete anything')}
+};
+const msRow=(r={})=>`<div class="msr"><input type="hidden" name="msid" value="${r.id||''}"><input name="ms" maxlength="90" aria-label="Milestone" placeholder="e.g. Hold a 5-minute conversation" value="${esc(r.text)}"><button type="button" class="x" data-act="rmMs" aria-label="Remove milestone">${IC.x}</button></div>`;
+function vGoalForm(g){
+ const reqs=g?.reqs?.length?g.reqs:[{},{}];
+ return `<div class="crumb"><button data-act="toGoals">Goals</button><span>›</span>${g?`<button data-act="goal" data-id="${g.id}">${esc(g.title)}</button><span>›</span><span style="color:var(--ink)">Edit</span>`:'<span style="color:var(--ink)">New goal</span>'}</div>
+ <h2 style="font-size:30px;margin:4px 2px 14px">${g?'Edit long-term goal':'New long-term goal'}</h2>
+ <form data-form="goalForm" data-id="${g?.id||''}">
+ <div class="card">${fld('f-g','Goal',`<input id="f-g" name="title" required maxlength="80" placeholder="e.g. Speak Arabic confidently" value="${esc(g?.title)}">`)}
+ ${fld('f-w','Definition',`<textarea id="f-w" name="def" placeholder="What exactly does reaching this goal mean, and why does it matter?">${esc(g?.def)}</textarea>`)}
+ ${fld('f-h','Action plan',`<textarea id="f-h" name="plan" style="min-height:120px" placeholder="How you’ll act over the coming months">${esc(g?.plan)}</textarea>`)}
+ <div class="g2">${fld('f-dl','Deadline',`<input id="f-dl" type="date" name="deadline" value="${esc(g?.deadline||'')}">`)}${fld('f-stat','Stat it grows',statSel(g?g.stat:S.stats[0]?.id))}</div>
+ <div class="hint">Every month up to the deadline appears inside the goal, ready to plan.</div></div>
+ <div class="card"><h3 style="font-size:20px">Required milestones</h3><p class="small mute" style="margin:4px 0 10px">The bigger goals you must reach along the way. Each one gets its own box — they don’t have to be connected.</p>
+ <div id="msList">${reqs.map(msRow).join('')}</div>
+ <button type="button" class="ghost" data-act="addMs" style="margin-top:6px">+ Add milestone</button></div>
+ <div class="row sb">${g?`<button type="button" class="link" style="color:var(--coral)" data-act="delGoal" data-id="${g.id}">Delete goal</button>`:'<span></span>'}<div class="row"><button type="button" class="ghost" data-act="cancelForm">Cancel</button><button class="pri">${g?'Save goal':'Create goal'}</button></div></div>
+ </form>`;
+}
+function saveGoalForm(f){
+ const fd=new FormData(f),g=goal(f.dataset.id),o={title:fd.get('title').trim(),def:fd.get('def').trim(),plan:fd.get('plan').trim(),deadline:fd.get('deadline'),stat:fd.get('stat')};
+ if(!o.title)return;
+ const ids=fd.getAll('msid'),old=g?.reqs||[];
+ const reqs=fd.getAll('ms').map((t,i)=>{const prev=old.find(r=>r.id&&r.id==ids[i]);return {id:prev?.id||uid(),text:t.trim(),done:prev?.done||null,got:prev?.got||0}}).filter(r=>r.text);
+ for(const r of old)if(r.done&&!reqs.some(x=>x.id==r.id))unbonus(r.got||0,g.stat);
+ let id=g?.id;
+ if(g)Object.assign(g,o,{reqs});else{id=uid();S.goals.push({id,start:mkey(new Date()),...o,reqs})}
+ ui.form=null;ui.goal=id;ui.month=null;toast(g?'Goal saved':'Goal created — now plan its months');commit();scrollTo(0,0);
+}
+
+A.delGoal=d=>{const g=goal(d.id);sheet('Delete goal?',`<p>“${esc(g.title)}” and all its months, weeks, tasks and habits will be removed. XP you earned stays.</p>`,()=>{
+ const ms=S.mgoals.filter(m=>m.goal==g.id).map(m=>m.id),ws=S.wgoals.filter(w=>ms.includes(w.mg)).map(w=>w.id);
+ S.items=S.items.filter(i=>!ws.includes(i.wg));S.wgoals=S.wgoals.filter(w=>!ws.includes(w.id));S.mgoals=S.mgoals.filter(m=>!ms.includes(m.id));S.goals=S.goals.filter(x=>x.id!=g.id);ui.goal=null;ui.month=null;ui.form=null},'Delete')};
+
+function statSheet(s){
+ sheet(s?'Edit life stat':'New life stat',fld('f-s','Name','<input id="f-s" name="n" required maxlength="24" value="'+esc(s?.name)+'" placeholder="e.g. Discipline">')+
+ `<div class="fld"><label>Colour</label><div class="seg cols">${COLORS.map(c=>`<label style="background:${c}"><input type="radio" name="c" value="${c}" ${c==(s?.color||COLORS[S.stats.length%8])?'checked':''} aria-label="${c}"></label>`).join('')}</div></div>`+
+ (s?`<button type="button" class="link" style="color:var(--coral)" data-act="delStat" data-id="${s.id}">Delete this stat</button>`:''),
+ fd=>{if(s){s.name=fd.get('n').trim();s.color=fd.get('c')}else S.stats.push({id:uid(),name:fd.get('n').trim(),color:fd.get('c'),xp:0})});
+}
+A.delStat=d=>{S.stats=S.stats.filter(s=>s.id!=d.id);for(const x of S.goals)if(x.stat==d.id)x.stat='';closeSheet();commit()};
+
+function sampleData(name){
+ const s=blank(),t=new Date(),T=today(),mk=mkey(t);S=s;
+ s.hero.name=name;
+ s.stats=[['Discipline','#e5484d'],['Knowledge','#3b6ef5'],['Fitness','#19b47e']].map(([n,c])=>({id:uid(),name:n,color:c,xp:0}));
+ const[dis,kno,fit]=s.stats.map(x=>x.id);
+ const R=a=>a.map((text,i)=>({id:uid(),text,done:i==0?T:null,got:i==0?100:0}));
+ const g1={id:uid(),title:'Speak Arabic confidently',def:'Hold a relaxed 15-minute conversation and read simple texts without a dictionary.',plan:'Short study sessions most days, one conversation practice every week, and a checkpoint at the end of each month.',deadline:dkey(new Date(t.getFullYear(),t.getMonth()+6,1)),stat:kno,start:mk,reqs:R(['Finish the alphabet','Learn 500 common words','Hold a 5-minute conversation','Read a short story']),rage:0};
+ const g2={id:uid(),title:'Run a half marathon',def:'Finish 21.1 km at a steady pace without walking.',plan:'Three runs a week, add about 10% distance each week, rest properly.',deadline:dkey(new Date(t.getFullYear(),t.getMonth()+5,15)),stat:fit,start:mk,reqs:R(['Run 10 km nonstop','Run 15 km','Sign up for a race']).map(r=>({...r,done:null,got:0})),rage:1};
+ const g3={id:uid(),title:'Become an early riser',def:'Wake at 6:30 on workdays without the snooze button.',plan:'Phone charges outside the bedroom; lights out by 23:00.',deadline:'',stat:dis,start:mk,reqs:[],rage:0};
+ s.goals=[g1,g2,g3];
+ const ac=(text,target)=>({id:uid(),text,target});
+ const a1=ac('Study session',20),a2=ac('Conversation practice',4),a3=ac('Run',12),a4=ac('Up by 6:30',20);
+ s.mgoals=[{id:uid(),goal:g1.id,month:mk,title:'Build a daily Arabic study routine',plan:'Finish the alphabet in the first two weeks, then greetings and numbers.',actions:[a1,a2],bonus:0},{id:uid(),goal:g2.id,month:mk,title:'Run 10 km without stopping',plan:'Easy runs during the week, one long run on the weekend.',actions:[a3],bonus:0},{id:uid(),goal:g3.id,month:mk,title:'Up at 6:30 on workdays',plan:'',actions:[a4],bonus:0}];
+ const [m1,m2,m3]=s.mgoals,wk=wkey(t),ds=weekDates(wk);
+ const w1={id:uid(),mg:m1.id,week:wk,title:'Study Arabic: 10 sessions',plan:'Finish the alphabet and learn basic greetings.',bonus:0,hits:{},tier:1},w2={id:uid(),mg:m2.id,week:wk,title:'3 runs, longest 6 km',plan:'',bonus:0,hits:{},tier:2},w3={id:uid(),mg:m3.id,week:wk,title:'5 early mornings',plan:'',bonus:0,hits:{},tier:1};
+ s.wgoals=[w1,w2,w3];
+ const mk_=(w,kind,text,dates,xp,action)=>{const id=uid(),done={};for(const k of dates)if(k<T){done[k]=xp;w.hits[id+'|'+k]=110;s.dropped[id+'|'+k]=1}return {id,chain:id,wg:w.id,kind,text,dates,done,xp,action}};
+ ['Letters 1–7','Letters 8–14','Letters 15–21','Letters 22–28','Vowel marks','20 greeting phrases','Numbers 1–20','Write 10 short sentences'].forEach((x,i)=>s.items.push(mk_(w1,'task',x,[ds[Math.min(6,i)]],20,a1.id)));
+ s.items.push(mk_(w1,'task','Conversation practice with a tutor',[ds[4]],40,a2.id),mk_(w1,'habit','Flashcards for 10 minutes',[ds[0],ds[2],ds[4],ds[6]],10,''),
+  mk_(w2,'habit','Run',[ds[0],ds[2],ds[6]],20,a3.id),mk_(w2,'habit','Stretch for 10 minutes',ds,10,''),
+  mk_(w3,'habit','Out of bed by 6:30',ds.slice(0,5),10,a4.id));
+ for(const k of ds)if(k<T)L(k).c=3;
+ s.hero.xp=380;s.hero.coins=140;s.hero.done=18;s.hero.best=dayStreak();s.hero.hp=88;
+ s.stats[0].xp=70;s.stats[1].xp=160;s.stats[2].xp=110;
+ const i1=makeItem('sword',0,2,'s1'),i2=makeItem('leather',1,2,'s2'),i3=makeItem('cape',0,2,'s3'),i4=makeItem('tome',1,2,'s4');
+ s.inv=[i1,i2,i3,i4];s.hero.eq={weapon:i1.id,body:i2.id,cape:i3.id};
+ s.comp={sp:'',name:'',bond:25,last:T,today:0};s.hero.look={cls:'warrior',sex:'m',dye:0};
+ s.feed=[{d:T,t:'Found rare loot: Silk Tome of Focus.'}];
+ s.rewards=[{id:uid(),name:'Movie night',cost:60},{id:uid(),name:'New book',cost:150},{id:uid(),name:'Lazy morning off',cost:100}];
+ return s;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!S||b.disabled)return;e.preventDefault();A[b.dataset.act]?.(b.dataset,b,e)});
+document.addEventListener('submit',e=>{
+ const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();
+ if(f.dataset.form=='goalForm'){saveGoalForm(f);return}
+ if(f.dataset.form=='monthForm'){saveMonthForm(f);return}
+ if(f.dataset.form=='addReq'){const i=f.querySelector('input'),v=i.value.trim();if(!v)return;goal(f.dataset.g).reqs.push({id:uid(),text:v,done:null,got:0});commit()}
+ if(f.dataset.form=='onboard'){
+  const name=$('#ob-name').value.trim();if(!name)return;
+  const picks=$('#ob-custom').value.split(',').map(x=>x.trim()).filter(Boolean).concat([...f.querySelectorAll('input[name=st]:checked')].map(i=>i.value));
+  S.hero.name=name;S.hero.look.cls=f.querySelector('input[name=cls]:checked')?.value||'warrior';
+  S.stats=[...new Set(picks)].slice(0,10).map((n,i)=>({id:uid(),name:n,color:COLORS[i%8],xp:0}));
+  const starter=makeItem(S.hero.look.cls=='mage'?'staff':S.hero.look.cls=='ranger'?'spear':S.hero.look.cls=='rogue'?'dagger':S.hero.look.cls=='paladin'?'hammer':'sword',0,1,'starter'+name);S.inv.push(starter);S.hero.eq.weapon=starter.id;
+  feed(`${name} the ${CLASSES[S.hero.look.cls].n} set out on a new adventure, carrying a mysterious egg.`);
+  ui.tab='plan';commit();toast(`Welcome, ${name}! Start with your first long-term goal.`);
+ }
+});
+$('#veil').addEventListener('click',e=>{if(e.target.id=='veil'&&$('#sheet [data-act=close]'))closeSheet()});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('#veil').hidden&&$('#sheet [data-act=close]'))closeSheet()});
+
+/* ---------- boot ---------- */
+function started(){if(!S.hero.name){render();return}prep();resolveWeeks();settle();checkAch();save();render()}
+try{const c=localStorage.getItem('questlog-v1');if(c)S=migrate(JSON.parse(c))}catch(e){}
+if(S)started();else $('#main').innerHTML='<div class="card empty"><h3>Opening your quest log…</h3></div>';
+(async()=>{
+ let done=false;
+ const fallback=()=>{if(done)return;done=true;if(!S)S=blank();started()};
+ const timer=setTimeout(fallback,10000);
+ try{
+  const db=await self.claude?.use?.('db'),user=await self.claude?.use?.('user');
+  if(!db||!user)throw 0;
+  const id=await user.id();
+  doc=db.doc('data/users/'+id+'/save');
+  const snap=await doc.get();
+  clearTimeout(timer);
+  if(!snap.exists&&snap.metadata?.fromCache)throw 0;
+  const remote=snap.exists?JSON.parse(snap.data().json):null;
+  dbOK=true;
+  if(remote&&(!S||(remote.updated||0)>=(S.updated||0))){S=migrate(remote);try{localStorage.setItem('questlog-v1',JSON.stringify(S))}catch(e){}}
+  else if(S&&S.updated&&(!remote||S.updated>remote.updated))push();
+  done=true;if(!S)S=blank();started();
+ }catch(e){clearTimeout(timer);fallback()}
+})();
+window.claude?.hot?.snapshot?.(()=>({...ui}));
+window.claude?.hot?.ready?.(d=>{if(d&&d.tab){Object.assign(ui,d);if(!['day','week','month','all'].includes(ui.jt))ui.jt='day';if(!['shop','bag','rewards'].includes(ui.st))ui.st='shop';render()}});
+})();
+</script>
+<script>
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+</script>
+</body>
+</html>
