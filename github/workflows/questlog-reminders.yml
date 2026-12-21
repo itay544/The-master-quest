@@ -1,0 +1,43 @@
+name: Quest Log reminders
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Send due alerts
+        env:
+          QUESTLOG_PUSH: ${{ secrets.QUESTLOG_PUSH }}
+          TEST: ${{ github.event_name == 'workflow_dispatch' }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          npm install --silent --no-save web-push@3.6.7 >/dev/null
+          cat > push.js <<'JS'
+          const webpush = require('web-push');
+          if (!process.env.QUESTLOG_PUSH) { console.log('No QUESTLOG_PUSH secret yet.'); process.exit(0); }
+          const cfg = JSON.parse(Buffer.from(process.env.QUESTLOG_PUSH.trim(), 'base64').toString());
+          webpush.setVapidDetails(process.env.REPO_URL, cfg.pub, cfg.priv);
+          const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: cfg.tz, hour: '2-digit', minute: '2-digit', weekday: 'short', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+          const now = (+p.hour) * 60 + (+p.minute), day = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday);
+          const due = t => { if (!t) return false; const [h, m] = t.split(':').map(Number), at = h * 60 + m; return now >= at && now < at + 15; };
+          const kinds = [];
+          if (process.env.TEST === 'true') kinds.push('test');
+          else {
+            if (due(cfg.r.m)) kinds.push('morning');
+            if (due(cfg.r.e)) kinds.push('evening');
+            if (cfg.r.p && cfg.r.p.d === day && due(cfg.r.p.t)) kinds.push('plan');
+          }
+          console.log(`Local time ${p.hour}:${p.minute} (${cfg.tz}) → ${kinds.join(', ') || 'nothing due'}`);
+          (async () => {
+            for (const kind of kinds) {
+              try { await webpush.sendNotification(cfg.sub, JSON.stringify({ kind }), { TTL: 3 * 3600, urgency: 'high' }); console.log('Sent', kind); }
+              catch (e) { console.log('Failed', kind, e.statusCode, e.body || e.message); if (e.statusCode === 404 || e.statusCode === 410) { console.log('The phone turned alerts off. Tap "Re-connect alerts" in the app and update the secret.'); process.exitCode = 1; } }
+            }
+          })();
+          JS
+          node push.js
